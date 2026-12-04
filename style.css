@@ -1,0 +1,312 @@
+/* VITS Astra HRMS — Light/Dark Polka-Dot + Liquid UI + Dual-Rail Shell */
+
+:root,
+[data-theme="light"] {
+  --astra-bg: #f4f7fb;
+  --astra-dot: rgba(15, 118, 110, 0.16);
+  --astra-text: #0f172a;
+  --astra-muted: #526071;
+  --astra-border: rgba(15, 23, 42, 0.10);
+  --astra-border-strong: rgba(15, 23, 42, 0.16);
+  --astra-accent: #0f766e;
+  --astra-accent-2: #2563eb;
+  --astra-accent-soft: rgba(15, 118, 110, 0.11);
+
+  /* Liquid UI (85% transparency / 5px blur) & Popups (60% transparency / 7px blur) */
+  --astra-liquid-bg: rgba(255, 255, 255, 0.15);
+  --astra-popup-bg: rgba(255, 255, 255, 0.40);
+  --astra-card-bg: rgba(255, 255, 255, 0.78);
+  --astra-overlay-bg: rgba(255, 255, 255, 0.90);
+  --astra-sidebar-bg: rgba(255, 255, 255, 0.82);
+  --astra-rail-bg: linear-gradient(180deg, #0f766e 0%, #1d4ed8 100%);
+  --astra-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  --astra-shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="dark"] {
+  --astra-bg: #0b1220;
+  --astra-dot: rgba(45, 212, 191, 0.14);
+  --astra-text: #f1f5f9;
+  --astra-muted: #94a3b8;
+  --astra-border: rgba(255, 255, 255, 0.10);
+  --astra-border-strong: rgba(255, 255, 255, 0.18);
+  --astra-accent: #2dd4bf;
+  --astra-accent-2: #60a5fa;
+  --astra-accent-soft: rgba(45, 212, 191, 0.14);
+
+  --astra-liquid-bg: rgba(15, 23, 42, 0.15);
+  --astra-popup-bg: rgba(15, 23, 42, 0.40);
+  --astra-card-bg: rgba(15, 23, 42, 0.72);
+  --astra-overlay-bg: rgba(15, 23, 42, 0.92);
+  --astra-sidebar-bg: rgba(15, 23, 42, 0.84);
+  --astra-rail-bg: linear-gradient(180deg, #115e59 0%, #1e3a8a 100%);
+  --astra-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --astra-shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background-color: var(--astra-bg);
+  background-image: radial-gradient(var(--astra-dot) 1.35px, transparent 1.35px);
+  background-size: 22px 22px;
+  color: var(--astra-text);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.astra-muted {
+  color: var(--astra-muted);
+}
+
+.astra-accent-text {
+  color: var(--astra-accent);
+}
+
+.astra-liquid-surface {
+  background: var(--astra-liquid-bg);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  border: 1px solid var(--astra-border);
+  box-shadow: var(--astra-shadow);
+}
+
+.astra-popup-surface {
+  background: var(--astra-popup-bg);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  border: 1px solid var(--astra-border);
+  box-shadow: var(--astra-shadow-sm);
+}
+
+.astra-card {
+  background: var(--astra-card-bg);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid var(--astra-border);
+  border-radius: 18px;
+  box-shadow: var(--astra-shadow-sm);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.astra-card:hover {
+  border-color: var(--astra-border-strong);
+}
+
+.astra-overlay-surface {
+  background: var(--astra-overlay-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--astra-border-strong);
+  box-shadow: var(--astra-shadow);
+}
+
+.astra-pill {
+  background: var(--astra-accent-soft);
+  color: var(--astra-accent);
+  border: 1px solid rgba(15, 118, 110, 0.22);
+}
+
+.astra-btn-ghost {
+  background: var(--astra-card-bg);
+  color: var(--astra-text);
+  border: 1px solid var(--astra-border);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.astra-btn-ghost:hover {
+  border-color: var(--astra-accent);
+  background: var(--astra-accent-soft);
+}
+
+/* Dual-Rail Left Sidebar */
+.astra-sidebar {
+  background: var(--astra-sidebar-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.astra-icon-rail {
+  background: var(--astra-rail-bg);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.astra-rail-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.82);
+  transition: background-color 0.15s ease, color 0.15s ease;
+  cursor: pointer;
+}
+
+.astra-rail-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.astra-rail-btn.is-active {
+  background: rgba(255, 255, 255, 0.95);
+  color: #0f766e;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+
+.astra-sidebar.is-collapsed #astra-subnav-panel {
+  display: none;
+}
+
+.astra-nav-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--astra-muted);
+  padding: 8px 10px 4px;
+}
+
+.astra-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--astra-text);
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  cursor: pointer;
+}
+
+.astra-nav-item:hover {
+  background: var(--astra-accent-soft);
+}
+
+.astra-nav-item[aria-current="page"] {
+  background: var(--astra-accent-soft);
+  color: var(--astra-accent);
+  font-weight: 700;
+  border-color: rgba(15, 118, 110, 0.25);
+}
+
+/* Sub-tabs (Main | Actions | Activity) */
+.astra-subtab {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--astra-muted);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.astra-subtab:hover {
+  color: var(--astra-text);
+}
+
+.astra-subtab.is-active {
+  color: var(--astra-accent-2);
+  border-bottom-color: var(--astra-accent-2);
+}
+
+/* Avatars & Donut Chart */
+.astra-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  border: 2px solid var(--astra-accent);
+  background: var(--astra-accent-soft);
+  color: var(--astra-accent);
+  flex-shrink: 0;
+}
+
+.astra-avatar-late {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+
+.astra-avatar-leave {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+
+.astra-donut {
+  width: 92px;
+  height: 92px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.astra-donut-hole {
+  width: 56px;
+  height: 56px;
+  border-radius: 9999px;
+  background: var(--astra-card-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Mobile Responsive Sidebar */
+@media (max-width: 900px) {
+  .astra-sidebar {
+    position: fixed;
+    top: 4rem;
+    left: 0;
+    bottom: 0;
+    z-index: 40;
+    box-shadow: var(--astra-shadow);
+  }
+
+  .astra-sidebar.is-collapsed {
+    transform: translateX(-100%);
+  }
+}
+
+/* Clean Print for Payslips & Credential Handouts */
+@media print {
+  header,
+  #astra-sidebar,
+  #astra-jarvis-container,
+  #astra-toast-stack,
+  button {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .astra-card,
+  .astra-popup-surface,
+  .astra-liquid-surface {
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+}
