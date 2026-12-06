@@ -4,57 +4,57 @@
   const VALAD_ROSTER_PRESET = [
     { name: 'Rahul Pandit', code: 'VI001', dept: 'Management', desig: 'Executive Director', doj: '2017-04-01', level: 'Upper Level', manager: '' },
     { name: 'Subhash More', code: 'VI005', dept: 'Accounts', desig: 'GM - Accounts and Admin', doj: '2017-04-01', level: 'Upper Level', manager: 'Rahul Pandit' },
-    { name: 'Bhagchand Tarate - WFH', code: 'VI007', dept: 'Operations - MESPAS', desig: 'GM - Operations', doj: '2017-04-01', level: 'Upper Level', manager: 'Rahul Pandit' },
-    { name: 'Pramila Poojary', code: 'VI008', dept: 'Operations - MESPAS', desig: 'Sr. Process Associate', doj: '2017-04-01', level: 'Employee', manager: 'Bhagchand Tarate - WFH' },
+    { name: 'Bhagchand Tarate', code: 'VI007', dept: 'Operations - MESPAS', desig: 'GM - Operations', doj: '2017-04-01', level: 'Upper Level', manager: 'Rahul Pandit' },
+    { name: 'Pramila Poojary', code: 'VI008', dept: 'Operations - MESPAS', desig: 'Sr. Process Associate', doj: '2017-04-01', level: 'Employee', manager: 'Bhagchand Tarate' },
     { name: 'Namrata Chaugale', code: 'VI012', dept: 'Operations', desig: 'Process Associate', doj: '2017-04-01', level: 'Employee', manager: 'Syed Javeed' },
     { name: 'Shweta Dige', code: 'VI013', dept: 'Operations', desig: 'Jr. Manager - Data Management', doj: '2017-04-01', level: 'Manager', manager: 'Syed Javeed' },
     { name: 'Darpan Bobhate', code: 'VI018', dept: 'IT - Hardware', desig: 'Manager - IT', doj: '2017-04-01', level: 'Manager', manager: 'Subhash More' },
-    { name: 'Kamlakar Mohan Mestry', code: 'VI021', dept: 'Admin', desig: 'Office Boy', doj: '2017-04-01', level: 'Employee', manager: 'Susan Pereira' },
+    { name: 'Kamlakar Mestry', code: 'VI021', dept: 'Admin', desig: 'Office Boy', doj: '2017-04-01', level: 'Employee', manager: 'Susan Pereira' },
     { name: 'Snehal Yeram', code: 'VI042', dept: 'Operations', desig: 'Sr. Process Associate', doj: '2017-04-01', level: 'Employee', manager: 'Syed Javeed' },
     { name: 'Susan Pereira', code: 'VI079', dept: 'HR / Admin', desig: 'Office Manager', doj: '2017-06-01', level: 'Manager', manager: 'Subhash More', role: 'hr' },
     { name: 'Meenali Gadkar', code: 'VI116', dept: 'Operations', desig: 'Process Associate', doj: '2018-08-13', level: 'Employee', manager: 'Syed Javeed' },
-    { name: 'Kiran Paitane - WFH w.e.f. 5 Aug 2024', code: 'VI204', dept: 'Operations - MESPAS', desig: 'Sr. Executive - Data Entry', doj: '2021-03-08', level: 'Employee', manager: 'Bhagchand Tarate - WFH' },
-    { name: 'Bharati Nikalje - WFH - 5 Aug 2024', code: 'VI250', dept: 'Operations - MESPAS', desig: 'Sr. Executive - Data Entry', doj: '2022-01-27', level: 'Employee', manager: 'Bhagchand Tarate - WFH' },
+    { name: 'Kiran Paitane', code: 'VI204', dept: 'Operations - MESPAS', desig: 'Sr. Executive - Data Entry', doj: '2021-03-08', level: 'Employee', manager: 'Bhagchand Tarate' },
+    { name: 'Bharati Nikalje', code: 'VI250', dept: 'Operations - MESPAS', desig: 'Sr. Executive - Data Entry', doj: '2022-01-27', level: 'Employee', manager: 'Bhagchand Tarate' },
     { name: 'Ketan Pawar', code: 'VI252', dept: 'Accounts & Admin', desig: 'Sr. Executive - Accounts', doj: '2022-02-01', level: 'Employee', manager: 'Subhash More' },
     { name: 'Pooja Sail', code: 'VI259', dept: 'Operations', desig: 'Sr. Process Associate', doj: '2022-02-21', level: 'Employee', manager: 'Syed Javeed' },
     { name: 'Syed Javeed', code: 'VI263', dept: 'Operations', desig: 'GM - Sales & Operations', doj: '2022-04-05', level: 'Upper Level', manager: 'Rahul Pandit' },
     { name: 'Bhumi Rane', code: 'VI276', dept: 'Operations', desig: 'Process Associate', doj: '2022-08-01', level: 'Employee', manager: 'Syed Javeed' },
-    { name: 'Sachin .S. Palande', code: 'VI288', dept: 'Operations', desig: 'Process Associate', doj: '2022-09-18', level: 'Employee', manager: 'Syed Javeed' },
+    { name: 'Sachin Palande', code: 'VI288', dept: 'Operations', desig: 'Process Associate', doj: '2022-09-18', level: 'Employee', manager: 'Syed Javeed' },
     { name: 'Aarohi Patade', code: 'VI286', dept: 'Operations', desig: 'Sr. Process Associate', doj: '2022-09-12', level: 'Employee', manager: 'Syed Javeed' },
     { name: 'Poonam Kedari', code: 'VI294', dept: 'Accounts & Admin', desig: 'Executive - Accounts & Admin', doj: '2022-11-01', level: 'Employee', manager: 'Subhash More' },
     { name: 'Vimal Salvi', code: 'VI293', dept: 'Operations', desig: 'Process Associate', doj: '2022-11-17', level: 'Employee', manager: 'Syed Javeed' },
     { name: 'Akshay Krishnan', code: 'VI318', dept: 'Business Development', desig: 'Assistant General Manager - BD', doj: '2023-03-06', level: 'Manager', manager: 'Rahul Pandit' },
     { name: 'Krunal Bhosle', code: 'VI324', dept: 'Operations', desig: 'Assistant General Manager', doj: '2023-05-08', level: 'Manager', manager: 'Syed Javeed' },
     { name: 'Laxman Mane', code: 'VI328', dept: 'Operations', desig: 'Executive - Data Entry', doj: '2023-08-02', level: 'Employee', manager: 'Shweta Dige' },
-    { name: 'Tushar Shiposkar', code: 'VI337', dept: 'Operations - MESPAS', desig: 'Executive - Data Entry', doj: '2023-10-03', level: 'Employee', manager: 'Bhagchand Tarate - WFH' },
+    { name: 'Tushar Shiposkar', code: 'VI337', dept: 'Operations - MESPAS', desig: 'Executive - Data Entry', doj: '2023-10-03', level: 'Employee', manager: 'Bhagchand Tarate' },
     { name: 'Anil Bedi', code: 'VI357', dept: 'Admin', desig: 'Office Boy', doj: '2024-04-03', level: 'Employee', manager: 'Susan Pereira' },
-    { name: 'Somnath Hande (Marine Eng)', code: 'VI367', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2024-05-27', level: 'Employee', manager: 'Krunal Bhosle' },
-    { name: 'Gaurav Mane (Mech. Eng)', code: 'VI368', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2024-05-28', level: 'Employee', manager: 'Krunal Bhosle' },
-    { name: 'Mohd. Moin Khan (Mech. Eng)', code: 'VI376', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2024-07-01', level: 'Employee', manager: 'Krunal Bhosle' },
-    { name: 'Lokesh Vaidya (Mech. Eng)', code: 'VI377', dept: 'Operations', desig: 'Assistant Project Manager', doj: '2024-07-08', level: 'Manager', manager: 'Krunal Bhosle' },
+    { name: 'Somnath Hande', code: 'VI367', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2024-05-27', level: 'Employee', manager: 'Krunal Bhosle' },
+    { name: 'Gaurav Mane', code: 'VI368', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2024-05-28', level: 'Employee', manager: 'Krunal Bhosle' },
+    { name: 'Mohd. Khan', code: 'VI376', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2024-07-01', level: 'Employee', manager: 'Krunal Bhosle' },
+    { name: 'Lokesh Vaidya', code: 'VI377', dept: 'Operations', desig: 'Assistant Project Manager', doj: '2024-07-08', level: 'Manager', manager: 'Krunal Bhosle' },
     { name: 'Pratik Thakur', code: 'VI392', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2024-08-19', level: 'Employee', manager: 'Krunal Bhosle' },
     { name: 'Nayan Kadam', code: 'VI400', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2024-09-02', level: 'Employee', manager: 'Krunal Bhosle' },
     { name: 'Shailesh Ghanekar', code: 'VI408', dept: 'Admin', desig: 'Driver', doj: '2024-10-01', level: 'Employee', manager: 'Susan Pereira' },
     { name: 'Gavin Peterson', code: 'VI410', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2024-10-07', level: 'Employee', manager: 'Krunal Bhosle' },
     { name: 'Nithin Dsouza', code: 'VI420', dept: 'Operations', desig: 'Deputy General Manager', doj: '2025-01-02', level: 'Manager', manager: 'Syed Javeed' },
     { name: 'Aniket Singh', code: 'VI421', dept: 'Business Development', desig: 'Sr. Executive - BD', doj: '2025-01-13', level: 'Employee', manager: 'Akshay Krishnan' },
-    { name: 'Sarvesh Gaikwad (Mech. Eng)', code: 'VI429', dept: 'Operations', desig: 'Project Engineer', doj: '2025-03-03', level: 'Employee', manager: 'Krunal Bhosle' },
-    { name: 'Atik Ansari (Mech. Eng)', code: 'VI433', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2025-03-10', level: 'Employee', manager: 'Krunal Bhosle' },
+    { name: 'Sarvesh Gaikwad', code: 'VI429', dept: 'Operations', desig: 'Project Engineer', doj: '2025-03-03', level: 'Employee', manager: 'Krunal Bhosle' },
+    { name: 'Atik Ansari', code: 'VI433', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2025-03-10', level: 'Employee', manager: 'Krunal Bhosle' },
     { name: 'Sapan Biswal', code: 'VI444', dept: 'Business Development', desig: 'Asst. Manager - BD', doj: '2025-07-01', level: 'Manager', manager: 'Akshay Krishnan' },
     { name: 'Ankit Sharma', code: 'VI450', dept: 'IT - Hardware', desig: 'Executive - IT', doj: '2025-08-04', level: 'Employee', manager: 'Darpan Bobhate' },
     { name: 'Manish Bhandare', code: 'VI451', dept: 'Operations', desig: 'Project Engineer', doj: '2025-08-04', level: 'Employee', manager: 'Krunal Bhosle' },
-    { name: 'Rohan Sakat (Mech. Eng)', code: 'VI453', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2025-08-11', level: 'Employee', manager: 'Krunal Bhosle' },
+    { name: 'Rohan Sakat', code: 'VI453', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2025-08-11', level: 'Employee', manager: 'Krunal Bhosle' },
     { name: 'Gauri Bhosle', code: 'VI454', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2025-08-13', level: 'Employee', manager: 'Krunal Bhosle' },
-    { name: 'Cdr. Bipin Savant', code: 'VI456', dept: 'Operations', desig: 'Asst. Vice President - Ops.', doj: '2025-09-01', level: 'Upper Level', manager: 'Rahul Pandit' },
+    { name: 'Bipin Savant', code: 'VI456', dept: 'Operations', desig: 'Asst. Vice President - Ops.', doj: '2025-09-01', level: 'Upper Level', manager: 'Rahul Pandit' },
     { name: 'Priyanka Chavan', code: 'VI459', dept: 'Operations', desig: 'Sr. Executive - Data Entry', doj: '2025-09-01', level: 'Employee', manager: 'Shweta Dige' },
     { name: 'Manisha Patil', code: 'VI462', dept: 'Operations', desig: 'Process Associate', doj: '2025-09-15', level: 'Employee', manager: 'Syed Javeed' },
     { name: 'Shubham Khandelwal', code: 'VI464', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2025-10-07', level: 'Employee', manager: 'Krunal Bhosle' },
-    { name: 'Gayatri Santosh Nayak', code: 'VI467', dept: 'Operations', desig: 'Front Office Cum Data Entry Executive', doj: '2025-11-03', level: 'Employee', manager: 'Susan Pereira' },
+    { name: 'Gayatri Nayak', code: 'VI467', dept: 'Operations', desig: 'Front Office Cum Data Entry Executive', doj: '2025-11-03', level: 'Employee', manager: 'Susan Pereira' },
     { name: 'Vishal Prajapati', code: 'VI469', dept: 'Operations', desig: 'Project Engineer', doj: '2025-12-02', level: 'Employee', manager: 'Krunal Bhosle' },
     { name: 'Samyak Sonavane', code: 'VI474', dept: 'Business Development', desig: 'Jr. Executive - BD', doj: '2026-04-01', level: 'Employee', manager: 'Akshay Krishnan' },
     { name: 'Deven More', code: 'VI475', dept: 'Operations', desig: 'Executive - Data Entry', doj: '2026-04-06', level: 'Employee', manager: 'Shweta Dige' },
     { name: 'Snehal Sawant', code: 'VI476', dept: 'Operations', desig: 'Executive - Data Entry', doj: '2026-04-06', level: 'Employee', manager: 'Shweta Dige' },
-    { name: 'Gulbar Mohd, Zaki Gafoor', code: 'VI479', dept: 'Operations', desig: 'Project Engineer', doj: '2026-06-01', level: 'Employee', manager: 'Krunal Bhosle' },
+    { name: 'Gulbar Mohd', code: 'VI479', dept: 'Operations', desig: 'Project Engineer', doj: '2026-06-01', level: 'Employee', manager: 'Krunal Bhosle' },
     { name: 'Suraj Pujari', code: 'VI482', dept: 'Operations', desig: 'Executive - Data Entry', doj: '2026-06-15', level: 'Employee', manager: 'Shweta Dige' },
     { name: 'Sarvesh Rasam', code: 'VI483', dept: 'Operations', desig: 'Executive - Data Entry', doj: '2026-06-17', level: 'Employee', manager: 'Shweta Dige' },
     { name: 'Jayesh Fulpagare', code: 'VI486', dept: 'Operations', desig: 'Project Engineer', doj: '2026-08-19', level: 'Employee', manager: 'Krunal Bhosle' },
@@ -70,8 +70,7 @@
     { name: 'Vishwas Chavan', code: '', dept: 'Operations', desig: 'Executive - Data Entry', doj: '2026-11-11', level: 'Employee', manager: 'Shweta Dige' },
     { name: 'Sachin Sonde', code: '', dept: 'Operations', desig: 'Executive - Data Entry', doj: '2026-11-11', level: 'Employee', manager: 'Shweta Dige' },
     { name: 'Don Raju', code: '', dept: 'Operations', desig: 'Sr. Project Engineer', doj: '2026-11-12', level: 'Employee', manager: 'Krunal Bhosle' },
-    { name: 'Karan Lavate', code: '', dept: 'Operations', desig: 'Data Analyst', doj: '2026-11-23', level: 'Employee', manager: 'Syed Javeed' },
-    { name: 'Karen Lobo', code: '', dept: 'Unassigned', desig: 'Project Co-ordinator', doj: '2026-04-01', level: 'Employee', manager: '' }
+    { name: 'Karan Lavate', code: '', dept: 'Operations', desig: 'Data Analyst', doj: '2026-11-23', level: 'Employee', manager: 'Syed Javeed' }
   ];
 
   const HOLIDAYS_CALENDAR = [
@@ -91,18 +90,46 @@
     'Serving the Whole Notice Period'
   ];
 
+  const SALUTATIONS = new Set([
+    'mr', 'mrs', 'ms', 'miss', 'dr', 'prof', 'cdr', 'capt', 'col', 'maj',
+    'lt', 'gen', 'sir', 'madam', 'shri', 'smt', 'kumari', 'mx', 'rev'
+  ]);
+
   let editingEmployeeId = null;
   let directorySearchQuery = '';
-  let directorySubTab = 'main'; // 'main' | 'org' | 'offboarding' | 'import'
+  let directorySubTab = 'main';
 
   function capFirst(str) {
     const s = String(str || '').toLowerCase();
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
   }
 
-  function getInitials(fullName) {
-    const parts = String(fullName || 'U')
+  // Removes salutations/titles/parentheticals and keeps strictly first + last name (first two words)
+  function formatFirstLastName(rawName) {
+    const cleaned = String(rawName || '')
       .replace(/\([^)]*\)/g, ' ')
+      .split(/\s+-\s+/)[0]
+      .replace(/,/g, ' ')
+      .trim();
+
+    if (!cleaned) return 'Team Member';
+
+    const tokens = cleaned.split(/\s+/).filter(Boolean);
+    const filtered = tokens.filter((tok, idx) => {
+      const bare = tok.replace(/\./g, '').toLowerCase();
+      if (idx === 0 && SALUTATIONS.has(bare)) return false;
+      return true;
+    });
+
+    const source = filtered.length ? filtered : tokens;
+    const first = source[0] || '';
+    const second = source[1] || '';
+    return second ? `${first} ${second}` : first;
+  }
+
+  function getInitials(fullName) {
+    const clean = formatFirstLastName(fullName);
+    const parts = clean
       .split(/\s+/)
       .map((p) => p.replace(/[^A-Za-z]/g, ''))
       .filter(Boolean);
@@ -127,10 +154,9 @@
   }
 
   function generateLoginIdFromName(fullName, existingIds) {
-    const withoutParens = String(fullName || '').replace(/\([^)]*\)/g, ' ');
-    const beforeDash = withoutParens.split(/\s+-\s+/)[0];
-    const parts = beforeDash
-      .split(/[\s,]+/)
+    const cleanName = formatFirstLastName(fullName);
+    const parts = cleanName
+      .split(/\s+/)
       .map((t) => t.replace(/[^A-Za-z]/g, ''))
       .filter(Boolean);
 
@@ -198,7 +224,8 @@
   }
 
   async function createEmployeeWithAccount(state, entry, plainPassword, existingIds, forceChange) {
-    const loginId = entry.loginId || generateLoginIdFromName(entry.name, existingIds);
+    const cleanFullName = formatFirstLastName(entry.name);
+    const loginId = entry.loginId || generateLoginIdFromName(cleanFullName, existingIds);
     if (existingIds) existingIds.add(loginId);
 
     const empId = entry.id || 'emp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
@@ -208,14 +235,16 @@
     const employee = {
       id: empId,
       loginId,
-      name: String(entry.name || '').trim(),
+      name: cleanFullName,
       employeeCode: String(entry.employeeCode || entry.code || '').trim(),
       email: String(entry.email || '').trim(),
       phone: String(entry.phone || '').trim(),
       department: String(entry.department || entry.dept || 'Operations').trim() || 'Operations',
       designation: String(entry.designation || entry.desig || 'Staff').trim() || 'Staff',
       hierarchyLevel: String(entry.hierarchyLevel || entry.level || 'Employee').trim() || 'Employee',
-      reportingManager: String(entry.reportingManager || entry.manager || '').trim(),
+      reportingManager: formatFirstLastName(entry.reportingManager || entry.manager || '') === 'Team Member'
+        ? ''
+        : formatFirstLastName(entry.reportingManager || entry.manager || ''),
       shiftStart: String(entry.shiftStart || (state.org && state.org.defaultShiftStart) || '09:00'),
       shiftEnd: String(entry.shiftEnd || (state.org && state.org.defaultShiftEnd) || '18:30'),
       doj: String(entry.doj || todayLocalDateStr()).slice(0, 10),
@@ -261,6 +290,25 @@
     return { employee, account };
   }
 
+  function sanitizeExistingRosterNames(state) {
+    let changed = false;
+    for (const emp of state.employees || []) {
+      const cleaned = formatFirstLastName(emp.name);
+      if (cleaned && emp.name !== cleaned) {
+        emp.name = cleaned;
+        changed = true;
+      }
+      if (emp.reportingManager) {
+        const cleanMgr = formatFirstLastName(emp.reportingManager);
+        if (cleanMgr && emp.reportingManager !== cleanMgr) {
+          emp.reportingManager = cleanMgr;
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  }
+
   async function ensureValadRosterBootstrapped() {
     const state = global.AstraState.getState();
     state.org.name = state.org.name || 'Valad Infotech';
@@ -284,44 +332,50 @@
     );
 
     if (state.meta.initialized && (state.employees || []).length > 0 && (state.accounts || []).length > 0) {
+      if (sanitizeExistingRosterNames(state)) {
+        global.AstraState.persistState({ skipSnapshot: true });
+      }
       return false;
     }
 
     const existingIds = new Set((state.accounts || []).map((a) => a.loginId));
-    const existingNames = new Set((state.employees || []).map((e) => e.name.trim().toLowerCase()));
+    const existingNames = new Set((state.employees || []).map((e) => formatFirstLastName(e.name).toLowerCase()));
 
     for (const row of VALAD_ROSTER_PRESET) {
-      if (existingNames.has(row.name.trim().toLowerCase())) continue;
-      await createEmployeeWithAccount(state, row, 'valad123', existingIds, false);
+      const cleanName = formatFirstLastName(row.name);
+      if (existingNames.has(cleanName.toLowerCase())) continue;
+      await createEmployeeWithAccount(state, Object.assign({}, row, { name: cleanName }), 'valad123', existingIds, false);
     }
 
     state.meta.initialized = true;
     state.meta.createdAt = state.meta.createdAt || new Date().toISOString();
 
     global.AstraState.persistState({
-      snapshotLabel: 'Bootstrapped 70 Valad Infotech employees (09:00-18:30)',
+      snapshotLabel: 'Bootstrapped 70 Valad Infotech employees (First Last)',
       auditAction: 'VALAD_ROSTER_SEEDED',
-      auditDetail: 'Preloaded 70 Valad Infotech employees with First3.Last2 IDs, password valad123, and 09:00-18:30 shift'
+      auditDetail: 'Preloaded 70 Valad Infotech employees with First Last names and First3.Last2 IDs'
     });
     return true;
   }
 
   async function importValadPresetRoster(options = {}) {
     const state = global.AstraState.getState();
+    sanitizeExistingRosterNames(state);
     const existingIds = new Set((state.accounts || []).map((a) => a.loginId));
-    const existingNames = new Set((state.employees || []).map((e) => e.name.trim().toLowerCase()));
+    const existingNames = new Set((state.employees || []).map((e) => formatFirstLastName(e.name).toLowerCase()));
     let added = 0;
 
     for (const row of VALAD_ROSTER_PRESET) {
-      if (existingNames.has(row.name.trim().toLowerCase())) continue;
-      await createEmployeeWithAccount(state, row, 'valad123', existingIds, false);
+      const cleanName = formatFirstLastName(row.name);
+      if (existingNames.has(cleanName.toLowerCase())) continue;
+      await createEmployeeWithAccount(state, Object.assign({}, row, { name: cleanName }), 'valad123', existingIds, false);
       added += 1;
     }
 
     global.AstraState.persistState({
       snapshotLabel: `Synced ${added} Valad employees`,
       auditAction: 'ROSTER_PRESET_IMPORT',
-      auditDetail: `Synced ${added} Valad employees with First3.Last2 IDs and password valad123`
+      auditDetail: `Synced ${added} Valad employees with First Last names`
     });
 
     if (options.render) options.render();
@@ -438,7 +492,7 @@
       id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       employeeId: emp.id,
       loginId: emp.loginId,
-      employeeName: emp.name,
+      employeeName: formatFirstLastName(emp.name),
       department: emp.department || 'Operations',
       date: targetDate,
       clockInAt: now.toISOString(),
@@ -475,7 +529,7 @@
         (x) =>
           String(x.loginId || '').toLowerCase() === key ||
           String(x.employeeCode || '').toLowerCase() === key ||
-          String(x.name || '').toLowerCase() === key
+          formatFirstLastName(x.name).toLowerCase() === formatFirstLastName(key).toLowerCase()
       );
       if (!emp) continue;
 
@@ -537,7 +591,7 @@
       id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       employeeId: user.userId,
       loginId: user.loginId,
-      employeeName: emp.name || user.loginId,
+      employeeName: formatFirstLastName(emp.name || user.loginId),
       department: emp.department || 'Operations',
       date: today,
       clockInAt: now.toISOString(),
@@ -760,13 +814,14 @@
           <input id="astra-login-id-search" type="text" placeholder="Search your name to auto-fill Login ID..." class="w-full px-3 py-1.5 rounded-xl border border-black/15 dark:border-white/15 bg-white/85 dark:bg-slate-900/80 text-xs" />
           <div id="astra-login-id-results" class="max-h-44 overflow-y-auto space-y-1 text-xs">
             ${emps
-              .map(
-                (m) => `
-              <div data-lookup-row="${e(m.name.toLowerCase())}" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/10">
-                <span class="truncate pr-2">${e(m.name)} <span class="astra-muted">(${e(m.department)})</span></span>
+              .map((m) => {
+                const cleanName = formatFirstLastName(m.name);
+                return `
+              <div data-lookup-row="${e(cleanName.toLowerCase())}" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/10">
+                <span class="truncate pr-2">${e(cleanName)} <span class="astra-muted">(${e(m.department)})</span></span>
                 <button type="button" data-pick-login-id="${e(m.loginId)}" class="font-mono font-bold astra-accent-text hover:underline shrink-0 cursor-pointer">${e(m.loginId)}</button>
-              </div>`
-              )
+              </div>`;
+              })
               .join('')}
           </div>
         </div>
@@ -800,12 +855,13 @@
           ${
             items.length
               ? items
-                  .map(
-                    (emp) => `
+                  .map((emp) => {
+                    const cleanName = formatFirstLastName(emp.name);
+                    return `
                 <div class="p-3 rounded-xl border border-black/10 dark:border-white/10 space-y-2 text-xs">
                   <div class="flex items-start justify-between gap-2">
                     <div>
-                      <p class="font-bold">${e(emp.name)}</p>
+                      <p class="font-bold">${e(cleanName)}</p>
                       <p class="font-mono text-[11px] astra-muted">#${e(emp.employeeCode || emp.loginId)}</p>
                     </div>
                     <span class="text-right text-[11px] font-semibold text-amber-700 dark:text-amber-400">
@@ -828,12 +884,12 @@
                     }
                     ${
                       canRemove
-                        ? `<button type="button" data-remove-emp-id="${e(emp.id)}" data-remove-emp-name="${e(emp.name)}" class="px-2.5 py-1 rounded-lg text-white bg-rose-700 hover:bg-rose-600 font-semibold cursor-pointer">Remove from System</button>`
+                        ? `<button type="button" data-remove-emp-id="${e(emp.id)}" data-remove-emp-name="${e(cleanName)}" class="px-2.5 py-1 rounded-lg text-white bg-rose-700 hover:bg-rose-600 font-semibold cursor-pointer">Remove from System</button>`
                         : ''
                     }
                   </div>
-                </div>`
-                  )
+                </div>`;
+                  })
                   .join('')
               : `<p class="text-xs astra-muted py-4 text-center">No employees in ${e(title)}.</p>`
           }
@@ -867,7 +923,7 @@
                     <option value="">Select employee...</option>
                     ${emps
                       .filter((x) => !x.offboardingStage)
-                      .map((m) => `<option value="${e(m.id)}">${e(m.name)} (${e(m.loginId)})</option>`)
+                      .map((m) => `<option value="${e(m.id)}">${e(formatFirstLastName(m.name))} (${e(m.loginId)})</option>`)
                       .join('')}
                   </select>
                 </div>
@@ -917,13 +973,13 @@
         <div class="astra-card p-5 border-2 border-teal-600/40 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-bold">Edit User Profile — ${e(targetEmp.name)} (${e(targetEmp.loginId)})</h3>
+              <h3 class="text-sm font-bold">Edit User Profile — ${e(formatFirstLastName(targetEmp.name))} (${e(targetEmp.loginId)})</h3>
               <p class="text-[11px] astra-muted">Authorized for HR, Managers, and Upper Management.</p>
             </div>
             <div class="flex items-center gap-2">
               ${
                 canRemove
-                  ? `<button type="button" data-remove-emp-id="${e(targetEmp.id)}" data-remove-emp-name="${e(targetEmp.name)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-rose-700 hover:bg-rose-600 cursor-pointer">
+                  ? `<button type="button" data-remove-emp-id="${e(targetEmp.id)}" data-remove-emp-name="${e(formatFirstLastName(targetEmp.name))}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-rose-700 hover:bg-rose-600 cursor-pointer">
                       Remove Employee from System
                     </button>`
                   : ''
@@ -935,8 +991,8 @@
           <form id="astra-edit-emp-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <input type="hidden" name="id" value="${e(targetEmp.id)}" />
             <div>
-              <label class="block font-semibold mb-1">Full Name</label>
-              <input name="name" required value="${e(targetEmp.name)}" class="w-full px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/80" />
+              <label class="block font-semibold mb-1">Full Name (First Last)</label>
+              <input name="name" required value="${e(formatFirstLastName(targetEmp.name))}" class="w-full px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/80" />
             </div>
             <div>
               <label class="block font-semibold mb-1">Login ID</label>
@@ -971,7 +1027,7 @@
             </div>
             <div>
               <label class="block font-semibold mb-1">Reporting Manager</label>
-              <input name="reportingManager" value="${e(targetEmp.reportingManager || '')}" class="w-full px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/80" />
+              <input name="reportingManager" value="${e(formatFirstLastName(targetEmp.reportingManager || ''))}" class="w-full px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/80" />
             </div>
             <div>
               <label class="block font-semibold mb-1">Status</label>
@@ -1055,7 +1111,7 @@
                           (m) => `
                       <div class="p-2 rounded-xl border border-black/10 dark:border-white/10 flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                          <p class="font-medium truncate">${e(m.name)}</p>
+                          <p class="font-medium truncate">${e(formatFirstLastName(m.name))}</p>
                           <p class="text-[11px] astra-muted truncate">${e(m.designation)}</p>
                         </div>
                         <span class="font-mono text-[11px] astra-accent-text shrink-0">${e(m.loginId)}</span>
@@ -1076,7 +1132,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold">Bulk Roster Importer (CSV or Excel Copy-Paste)</h3>
-              <p class="text-xs astra-muted">Auto-generates First3.Last2 Login IDs with salted SHA-256 default password valad123 and 09:00–18:30 shift.</p>
+              <p class="text-xs astra-muted">Auto-formats names as First Last (no salutations) and generates First3.Last2 IDs.</p>
             </div>
             <button id="astra-load-valad-70" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-teal-700 hover:bg-teal-600 cursor-pointer">
               Sync Missing Valad Master Staff
@@ -1086,7 +1142,7 @@
           <textarea id="astra-roster-paste-input" rows="5" placeholder="Paste CSV or Excel rows here (Name, Department, Designation, Hierarchy Level, Reporting Manager, Shift Start, Shift End, DOJ)..." class="w-full px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 text-xs font-mono"></textarea>
           <div class="flex justify-end">
             <button id="astra-import-pasted-roster" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 cursor-pointer">
-              Parse & Import Roster Rows
+              Parse &amp; Import Roster Rows
             </button>
           </div>
         </div>
@@ -1095,7 +1151,7 @@
       const q = directorySearchQuery.trim().toLowerCase();
       const filtered = q
         ? emps.filter((emp) =>
-            [emp.name, emp.loginId, emp.employeeCode, emp.department, emp.designation, emp.reportingManager]
+            [formatFirstLastName(emp.name), emp.loginId, emp.employeeCode, emp.department, emp.designation, formatFirstLastName(emp.reportingManager)]
               .join(' ')
               .toLowerCase()
               .includes(q)
@@ -1104,16 +1160,18 @@
 
       const rowsHtml = filtered.length
         ? filtered
-            .map(
-              (emp) => `
+            .map((emp) => {
+              const cleanName = formatFirstLastName(emp.name);
+              const cleanMgr = emp.reportingManager ? formatFirstLastName(emp.reportingManager) : '-';
+              return `
             <tr class="border-b border-black/10 dark:border-white/10">
               <td class="py-2.5 px-3 font-mono text-xs font-semibold">${e(emp.loginId)}</td>
-              <td class="py-2.5 px-3 font-medium text-xs">${e(emp.name)}</td>
+              <td class="py-2.5 px-3 font-medium text-xs">${e(cleanName)}</td>
               <td class="py-2.5 px-3 text-xs">${e(emp.employeeCode || '-')}</td>
               <td class="py-2.5 px-3 text-xs">${e(emp.department)}</td>
               <td class="py-2.5 px-3 text-xs">${e(emp.designation)}</td>
               <td class="py-2.5 px-3 text-xs">${e(emp.hierarchyLevel)}</td>
-              <td class="py-2.5 px-3 text-xs">${e(emp.reportingManager || '-')}</td>
+              <td class="py-2.5 px-3 text-xs">${e(cleanMgr)}</td>
               <td class="py-2.5 px-3 text-xs">${e(emp.status)}</td>
               ${
                 canEdit || canRemove
@@ -1128,7 +1186,7 @@
                         }
                         ${
                           canRemove
-                            ? `<button type="button" data-remove-emp-id="${e(emp.id)}" data-remove-emp-name="${e(emp.name)}" class="px-2.5 py-1 rounded-lg border border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-600/10 font-semibold cursor-pointer">
+                            ? `<button type="button" data-remove-emp-id="${e(emp.id)}" data-remove-emp-name="${e(cleanName)}" class="px-2.5 py-1 rounded-lg border border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-600/10 font-semibold cursor-pointer">
                                 Remove Employee from System
                               </button>`
                             : ''
@@ -1137,8 +1195,8 @@
                     </td>`
                   : ''
               }
-            </tr>`
-            )
+            </tr>`;
+            })
             .join('')
         : `<tr><td colspan="${canEdit || canRemove ? 9 : 8}" class="py-6 text-center text-xs astra-muted">No matching employees found.</td></tr>`;
 
@@ -1211,6 +1269,7 @@
                   ? emps
                       .map((emp) => {
                         const acc = (state.accounts || []).find((a) => a.id === emp.id) || {};
+                        const cleanName = formatFirstLastName(emp.name);
                         const stateLabel = acc.offboarded
                           ? 'Offboarded'
                           : acc.locked
@@ -1219,7 +1278,7 @@
                         return `
                         <tr class="border-b border-black/10 dark:border-white/10 text-xs">
                           <td class="py-2 px-3 font-mono font-semibold">${e(emp.loginId)}</td>
-                          <td class="py-2 px-3">${e(emp.name)}</td>
+                          <td class="py-2 px-3">${e(cleanName)}</td>
                           <td class="py-2 px-3">${e(acc.role || 'employee')} / ${e(emp.hierarchyLevel)}</td>
                           <td class="py-2 px-3">${e(stateLabel)}</td>
                           <td class="py-2 px-3 flex flex-wrap gap-1.5">
@@ -1228,7 +1287,7 @@
                             <button data-cred-action="offboard" data-emp-id="${e(emp.id)}" class="px-2.5 py-1 rounded-lg border border-rose-500/30 text-rose-600 dark:text-rose-400 cursor-pointer">${acc.offboarded ? 'Re-activate' : 'Offboard'}</button>
                             ${
                               canRemove
-                                ? `<button data-remove-emp-id="${e(emp.id)}" data-remove-emp-name="${e(emp.name)}" class="px-2.5 py-1 rounded-lg border border-rose-600/50 text-rose-700 dark:text-rose-300 font-semibold cursor-pointer">Remove Employee from System</button>`
+                                ? `<button data-remove-emp-id="${e(emp.id)}" data-remove-emp-name="${e(cleanName)}" class="px-2.5 py-1 rounded-lg border border-rose-600/50 text-rose-700 dark:text-rose-300 font-semibold cursor-pointer">Remove Employee from System</button>`
                                 : ''
                             }
                           </td>
@@ -1266,7 +1325,7 @@
       <div class="space-y-5">
         <div class="astra-card p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold">Attendance & Swipe Register (${e(today)})</h3>
+            <h3 class="text-sm font-bold">Attendance &amp; Swipe Register (${e(today)})</h3>
             <p class="text-xs astra-muted">Fixed Shift: 9:00 AM – 6:30 PM (09:00 – 18:30) • Grace: ${e(state.org.graceMinutes ?? 15)} mins • First 9:00 AM PC unlock/boot or first login marks Present.</p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -1286,7 +1345,7 @@
         <div class="astra-card p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 class="text-sm font-bold">Live LAN Activity & Presence Status</h4>
+              <h4 class="text-sm font-bold">Live LAN Activity &amp; Presence Status</h4>
               <p class="text-xs astra-muted">Tracks whether staff PCs are Present, Active, Locked/Away, or Offline on the shared LAN.</p>
             </div>
             ${
@@ -1310,7 +1369,7 @@
                 return `
                   <div class="p-2.5 rounded-xl border border-black/10 dark:border-white/10 flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                      <p class="font-bold truncate">${e(emp.name)}</p>
+                      <p class="font-bold truncate">${e(formatFirstLastName(emp.name))}</p>
                       <p class="text-[11px] astra-muted truncate">${e(emp.loginId)} • ${e(emp.department)}</p>
                     </div>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
@@ -1348,7 +1407,7 @@
                       <tr class="border-b border-black/10 dark:border-white/10 text-xs">
                         <td class="py-2.5 px-3">${e(r.date)}</td>
                         <td class="py-2.5 px-3 font-mono">${e(r.loginId)}</td>
-                        <td class="py-2.5 px-3 font-medium">${e(r.employeeName)}</td>
+                        <td class="py-2.5 px-3 font-medium">${e(formatFirstLastName(r.employeeName))}</td>
                         <td class="py-2.5 px-3">${e(r.clockInFormatted || '-')}</td>
                         <td class="py-2.5 px-3">${e(r.clockOutFormatted || 'On Shift')}</td>
                         <td class="py-2.5 px-3 font-semibold ${r.status === 'Late' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}">${e(r.status)}</td>
@@ -1436,7 +1495,7 @@
 
                         return `
                         <tr class="border-b border-black/10 dark:border-white/10 text-xs">
-                          <td class="py-2.5 px-3 font-medium">${e(lv.employeeName)} <span class="font-mono astra-muted">(${e(lv.loginId)})</span></td>
+                          <td class="py-2.5 px-3 font-medium">${e(formatFirstLastName(lv.employeeName))} <span class="font-mono astra-muted">(${e(lv.loginId)})</span></td>
                           <td class="py-2.5 px-3">${e(lv.leaveType)}</td>
                           <td class="py-2.5 px-3">${e(lv.fromDate)} → ${e(lv.toDate)}</td>
                           <td class="py-2.5 px-3">${e(lv.reason)}</td>
@@ -1505,33 +1564,8 @@
             <button type="submit" class="flex-1 px-4 py-2 rounded-xl font-semibold text-white bg-teal-700 hover:bg-teal-600 cursor-pointer">
               Connect Outlook
             </button>
-            ${
-              outlook.connected
-                ? `<button type="button" data-action="disconnect-susan-outlook" class="astra-btn-ghost px-3 py-2 rounded-xl font-semibold text-rose-600 dark:text-rose-400 cursor-pointer">Disconnect</button>`
-                : ''
-            }
           </div>
         </form>
-
-        ${
-          Array.isArray(outlook.outboxLog) && outlook.outboxLog.length
-            ? `<div class="space-y-1.5 pt-2 border-t border-black/10 dark:border-white/10">
-                <p class="text-[11px] font-bold uppercase astra-muted">Recent Dispatches to Susan's Outlook (${outlook.outboxLog.length})</p>
-                <div class="max-h-36 overflow-y-auto space-y-1.5 text-xs">
-                  ${outlook.outboxLog
-                    .slice(0, 8)
-                    .map(
-                      (m) => `
-                    <div class="p-2 rounded-xl border border-black/10 dark:border-white/10">
-                      <p class="font-semibold">${e(m.subject)} <span class="text-[10px] astra-muted">→ ${e(m.to)}</span></p>
-                      <p class="text-[11px] astra-muted">${e(m.body)} • ${e(String(m.sentAt || '').slice(0, 16))}</p>
-                    </div>`
-                    )
-                    .join('')}
-                </div>
-              </div>`
-            : ''
-        }
       </div>`
       : '';
 
@@ -1542,7 +1576,7 @@
         <form id="astra-resignation-submit-form" class="astra-card p-5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <div class="sm:col-span-3 pb-1 border-b border-black/10 dark:border-white/10">
             <h3 class="text-sm font-bold">Submit Resignation Request</h3>
-            <p class="text-xs astra-muted">Choose from On Spot, Early Release from Notice Period, or Serving the Whole Notice Period. Approvals are handled exclusively by Susan Pereira.</p>
+            <p class="text-xs astra-muted">Probation notice period is 2 months; completed probation is 3 months. Choose from On Spot, Early Release from Notice Period, or Serving the Whole Notice Period.</p>
           </div>
           <div>
             <label class="block font-semibold mb-1">Resignation Type</label>
@@ -1586,7 +1620,7 @@
                       .map(
                         (r) => `
                       <tr class="border-b border-black/10 dark:border-white/10 text-xs">
-                        <td class="py-2.5 px-3 font-medium">${e(r.employeeName)} <span class="font-mono astra-muted">(${e(r.loginId)})</span></td>
+                        <td class="py-2.5 px-3 font-medium">${e(formatFirstLastName(r.employeeName))} <span class="font-mono astra-muted">(${e(r.loginId)})</span></td>
                         <td class="py-2.5 px-3 font-semibold">${e(r.resignationType)}</td>
                         <td class="py-2.5 px-3">${e(r.requestedLwd)}</td>
                         <td class="py-2.5 px-3">${e(r.reason)}</td>
@@ -1645,7 +1679,7 @@
                         return `
                         <tr class="border-b border-black/10 dark:border-white/10 text-xs">
                           <td class="py-2.5 px-3 font-mono font-semibold">${e(m.loginId)}</td>
-                          <td class="py-2.5 px-3 font-medium">${e(m.name)}</td>
+                          <td class="py-2.5 px-3 font-medium">${e(formatFirstLastName(m.name))}</td>
                           <td class="py-2.5 px-3">${e(m.designation)}</td>
                           <td class="py-2.5 px-3">${e(attText)}</td>
                         </tr>`;
@@ -1734,7 +1768,7 @@
     document.querySelectorAll('[data-remove-emp-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const empId = btn.getAttribute('data-remove-emp-id');
-        const empName = btn.getAttribute('data-remove-emp-name') || 'this employee';
+        const empName = formatFirstLastName(btn.getAttribute('data-remove-emp-name') || 'this employee');
         if (typeof global.confirm === 'function') {
           const ok = global.confirm(`Remove ${empName} from the system permanently? You can still undo via 50-Step Rollback.`);
           if (!ok) return;
@@ -1843,13 +1877,13 @@
           return;
         }
 
-        emp.name = String(fd.get('name') || emp.name).trim();
+        emp.name = formatFirstLastName(fd.get('name') || emp.name);
         emp.loginId = nextLoginId;
         emp.employeeCode = String(fd.get('employeeCode') || '').trim();
         emp.department = String(fd.get('department') || '').trim();
         emp.designation = String(fd.get('designation') || '').trim();
         emp.hierarchyLevel = String(fd.get('hierarchyLevel') || 'Employee').trim();
-        emp.reportingManager = String(fd.get('reportingManager') || '').trim();
+        emp.reportingManager = formatFirstLastName(fd.get('reportingManager') || '');
         emp.status = String(fd.get('status') || 'Active').trim();
         emp.shiftStart = String(fd.get('shiftStart') || '09:00');
         emp.shiftEnd = String(fd.get('shiftEnd') || '18:30');
@@ -1915,12 +1949,12 @@
           await createEmployeeWithAccount(
             state,
             {
-              name: String(name).trim(),
+              name: formatFirstLastName(name),
               employeeCode: r['Employee Code'] || r.Code || '',
               department: r.Department || r.Dept || 'Operations',
               designation: r.Designation || r.Role || 'Staff',
               hierarchyLevel: r['Hierarchy Level'] || r.Tier || 'Employee',
-              reportingManager: r['Reporting Manager'] || r.Manager || '',
+              reportingManager: formatFirstLastName(r['Reporting Manager'] || r.Manager || ''),
               shiftStart: r['Shift Start'] || '09:00',
               shiftEnd: r['Shift End'] || '18:30',
               doj: r.DOJ || r['Date of Joining'] || todayLocalDateStr()
@@ -2014,9 +2048,9 @@
         if (!user) return;
         const res = clockInEmployee(user.userId, 'manual-swipe');
         if (res.ok && showToastFn) {
-          showToastFn(`Marked Present at ${res.record.clockInFormatted} (${res.record.status}).`, 'success');
+          showToast(`Marked Present at ${res.record.clockInFormatted} (${res.record.status}).`, 'success');
         } else if (res.error && showToastFn) {
-          showToastFn(res.error, 'info');
+          showToast(res.error, 'info');
         }
         if (renderFn) renderFn();
       });
@@ -2029,7 +2063,7 @@
         if (!user) return;
         const res = clockOutEmployee(user.userId);
         if (res.ok && showToastFn) {
-          showToastFn(`Clocked out at ${res.record.clockOutFormatted}.`, 'success');
+          showToast(`Clocked out at ${res.record.clockOutFormatted}.`, 'success');
         }
         if (renderFn) renderFn();
       });
@@ -2051,7 +2085,7 @@
             const parsed = parseDelimitedRoster(text);
             records = parsed.rows.map((r) => ({
               loginId: r.loginId || r.LoginId || r['Login ID'] || r.ID || '',
-              name: r.name || r.Name || r.Employee || '',
+              name: formatFirstLastName(r.name || r.Name || r.Employee || ''),
               activity: r.activity || r.status || r.State || 'Present',
               timestamp: r.timestamp || r.firstSeen || r.time || new Date().toISOString(),
               source: 'lan-9am-unlock'
@@ -2060,7 +2094,7 @@
           const user = global.AstraRouter.getCurrentUser();
           const out = applyLanPresenceBatch(records, (user && user.loginId) || 'HR');
           if (showToastFn) {
-            showToastFn(`LAN Presence synced: ${out.markedCount} marked Present (${out.updatedActivityCount} status updates).`, 'success');
+            showToast(`LAN Presence synced: ${out.markedCount} marked Present (${out.updatedActivityCount} status updates).`, 'success');
           }
           if (renderFn) renderFn();
         };
@@ -2080,7 +2114,7 @@
           id: 'lv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           employeeId: user.userId,
           loginId: user.loginId,
-          employeeName: (user.employee && user.employee.name) || user.loginId,
+          employeeName: formatFirstLastName((user.employee && user.employee.name) || user.loginId),
           leaveType: fd.get('leaveType'),
           fromDate: fd.get('fromDate'),
           toDate: fd.get('toDate'),
@@ -2096,7 +2130,7 @@
           auditAction: 'LEAVE_REQUESTED',
           auditDetail: `${rec.employeeName} requested ${rec.leaveType} (${rec.fromDate} to ${rec.toDate})`
         });
-        if (showToastFn) showToastFn('Leave request submitted.', 'success');
+        if (showToastFn) showToast('Leave request submitted.', 'success');
         if (renderFn) renderFn();
       });
     }
@@ -2118,12 +2152,11 @@
           auditAction: 'LEAVE_DECISION',
           auditDetail: `${lv.loginId} leave ${lv.id} marked ${decision} by ${lv.decidedBy}`
         });
-        if (showToastFn) showToastFn(`Leave ${decision.toLowerCase()} for ${lv.employeeName}.`, 'success');
+        if (showToastFn) showToast(`Leave ${decision.toLowerCase()} for ${lv.employeeName}.`, 'success');
         if (renderFn) renderFn();
       });
     });
 
-    // Susan-only Outlook inbox connection
     const susanOutlookForm = document.getElementById('astra-susan-outlook-form');
     if (susanOutlookForm) {
       susanOutlookForm.addEventListener('submit', (ev) => {
@@ -2150,7 +2183,6 @@
       });
     }
 
-    // Resignation submission (notifies Susan's Outlook if connected)
     const resignForm = document.getElementById('astra-resignation-submit-form');
     if (resignForm) {
       resignForm.addEventListener('submit', (ev) => {
@@ -2159,7 +2191,7 @@
         const user = global.AstraRouter.getCurrentUser(state);
         if (!user) return;
         const fd = new FormData(resignForm);
-        const empName = (user.employee && user.employee.name) || user.loginId;
+        const empName = formatFirstLastName((user.employee && user.employee.name) || user.loginId);
         const rec = {
           id: 'res_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           employeeId: user.userId,
@@ -2189,7 +2221,7 @@
         });
 
         if (showToastFn) {
-          showToastFn(
+          showToast(
             mail
               ? `Resignation submitted & sent to Susan's Outlook (${mail.to}).`
               : 'Resignation submitted for Susan Pereira approval.',
@@ -2200,7 +2232,6 @@
       });
     }
 
-    // Strictly Susan Pereira ONLY can approve/reject resignations
     document.querySelectorAll('[data-resign-id][data-resign-decision]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (!global.AstraRouter.isSusan || !global.AstraRouter.isSusan()) {
@@ -2245,7 +2276,7 @@
           auditDetail: `Susan Pereira marked ${item.employeeName} (${item.resignationType}) resignation as ${decision}`
         });
 
-        if (showToastFn) showToastFn(`Resignation ${decision.toLowerCase()} by Susan Pereira.`, 'success');
+        if (showToastFn) showToast(`Resignation ${decision.toLowerCase()} by Susan Pereira.`, 'success');
         if (renderFn) renderFn();
       });
     });
@@ -2254,6 +2285,7 @@
   global.AstraHrCore = {
     VALAD_ROSTER_PRESET,
     RESIGNATION_TYPES,
+    formatFirstLastName,
     getInitials,
     getUpcomingHolidays,
     setDirectorySubTab,
