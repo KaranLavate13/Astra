@@ -3,6 +3,8 @@
 
   const WEBLLM_MODEL_ID = 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
   const SECRET_TRIGGER = 'psst i see dead people';
+  const NEWS_CACHE_KEY = 'astra_hrms_secret_news_v1';
+  const NEWS_TTL_MS = 15 * 60 * 1000;
 
   let webllmEngine = null;
   let webllmLoadingPromise = null;
@@ -22,6 +24,95 @@
     }
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function getMsnCardSvg(category, index = 0) {
+    const palettes = [
+      ['#0f766e', '#1d4ed8'],
+      ['#1e3a8a', '#0284c7'],
+      ['#4338ca', '#7c3aed'],
+      ['#065f46', '#0d9488'],
+      ['#9a3412', '#d97706']
+    ];
+    const [c1, c2] = palettes[Math.abs(Number(index) || 0) % palettes.length];
+    const label = String(category || 'Top Story').replace(/[<>&"']/g, '').slice(0, 24);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${c1}"/>
+          <stop offset="100%" stop-color="${c2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="800" height="450" fill="url(#g)"/>
+      <circle cx="670" cy="110" r="150" fill="rgba(255,255,255,0.08)"/>
+      <circle cx="140" cy="360" r="190" fill="rgba(255,255,255,0.06)"/>
+      <text x="48" y="390" fill="rgba(255,255,255,0.85)" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="700">${label}</text>
+    </svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  }
+
+  async function fetchMsnNewsFeed(state, forceRefresh = false) {
+    if (!forceRefresh) {
+      try {
+        const raw = global.localStorage.getItem(NEWS_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items) && parsed.items.length && Date.now() - parsed.ts < NEWS_TTL_MS) {
+            return { items: parsed.items, stage: 'Stage 1: Live Visual Feeds', fromCache: true };
+          }
+        }
+      } catch (_) {}
+    }
+
+    const feeds = [
+      { url: 'https://feeds.bbci.co.uk/news/world/rss.xml', source: 'BBC World', category: 'World' },
+      { url: 'https://feeds.bbci.co.uk/news/technology/rss.xml', source: 'BBC Tech', category: 'Tech' },
+      { url: 'https://feeds.bbci.co.uk/news/business/rss.xml', source: 'BBC Business', category: 'Business' }
+    ];
+
+    const collected = [];
+    for (const f of feeds) {
+      try {
+        const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(f.url)}`;
+        const resp = await fetch(apiUrl);
+        if (!resp.ok) continue;
+        const data = await resp.json();
+        const items = Array.isArray(data.items) ? data.items : [];
+        for (const it of items.slice(0, 5)) {
+          const rawImg = (it.thumbnail || (it.enclosure && it.enclosure.link) || '').trim();
+          const hiResImg = rawImg ? rawImg.replace(/\/ace\/(standard|ws)\/240\//i, '/ace/$1/800/') : '';
+          collected.push({
+            title: String(it.title || '').trim(),
+            summary: String(it.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 170),
+            url: String(it.link || '').trim(),
+            source: f.source,
+            category: f.category,
+            publishedAt: String(it.pubDate || '').slice(0, 16) || 'Today',
+            imageUrl: hiResImg || getMsnCardSvg(f.category, collected.length)
+          });
+        }
+      } catch (_) {}
+    }
+
+    if (collected.length) {
+      try {
+        global.localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify({ ts: Date.now(), items: collected }));
+      } catch (_) {}
+      return { items: collected, stage: 'Stage 1: Live Visual Feeds', fromCache: false };
+    }
+
+    // Offline LAN fallback: turn Valad Bulletins + global briefing cards into MSN visual cards
+    const bulletins = getValadBulletins(state);
+    const fallbackCards = bulletins.map((b, idx) => ({
+      title: b.title,
+      summary: b.body,
+      url: '',
+      source: b.postedBy,
+      category: b.tag,
+      publishedAt: b.date,
+      imageUrl: getMsnCardSvg(b.tag, idx)
+    }));
+    return { items: fallbackCards, stage: 'Offline LAN Visual Deck', fromCache: false };
   }
 
   function build100CognitiveGames() {
@@ -133,7 +224,7 @@
           <div>
             <h3 class="text-base font-bold inline-flex items-center gap-2">
               <i data-lucide="megaphone" class="w-4 h-4 astra-accent-text"></i>
-              <span>Valad Bulletin & Announcements</span>
+              <span>Valad Bulletin &amp; Announcements</span>
             </h3>
             <p class="text-xs astra-muted">Internal notices, shift reminders, and policy updates for ${e((state.org && state.org.name) || 'Valad Infotech')}.</p>
           </div>
@@ -220,7 +311,8 @@
     if (lower.includes(SECRET_TRIGGER)) {
       secretModePending = true;
       return {
-        text: 'J.A.R.V.I.S: Whisper received. Do you want **news** or the **100 small cognitive games**? Reply "news" or "100 small cognitive games".',
+        text: 'Whisper received. I unlocked the News tab between Home and Valad Bulletin — do you want the MSN-style News feed or the 100 Small Cognitive Games?',
+        unlockedSecret: true,
         openGames: false,
         showNews: false
       };
@@ -230,17 +322,17 @@
       if (lower.includes('game') || lower.includes('100') || lower.includes('cognitive')) {
         secretModePending = false;
         return {
-          text: 'J.A.R.V.I.S: Launching the **100 small cognitive games** deck below!',
+          text: 'Launching the 100 Small Cognitive Games deck on your workspace now!',
+          unlockedSecret: true,
           openGames: true,
           showNews: false
         };
       }
-      if (lower.includes('news') || lower.includes('bulletin')) {
+      if (lower.includes('news') || lower.includes('msn') || lower.includes('bulletin')) {
         secretModePending = false;
-        const bulletins = getValadBulletins(state);
-        const top = bulletins.slice(0, 3).map((b, idx) => `${idx + 1}. ${b.title} (${b.date})`).join(' | ');
         return {
-          text: `J.A.R.V.I.S: Pulling latest bulletins & headlines — ${top}`,
+          text: 'Opening the MSN-style Visual News tab right between Home and Valad Bulletin!',
+          unlockedSecret: true,
           openGames: false,
           showNews: true
         };
@@ -263,37 +355,37 @@
     const resigns = state.resignations || [];
 
     if (!user) {
-      return 'J.A.R.V.I.S: Please sign in first so I can answer using your role-scoped Astra HRMS data.';
+      return 'Please sign in first so I can answer using your role-scoped Astra HRMS data.';
     }
 
     if (ql.includes('headcount') || ql.includes('how many') || ql.includes('employees') || ql.includes('staff')) {
       const activeCount = emps.filter((e) => e.status !== 'Offboarded').length;
-      return `J.A.R.V.I.S (Tier 1): Current roster has ${emps.length} total employee record(s) (${activeCount} active). Shift is 9:00 AM – 6:30 PM.`;
+      return `Current roster has ${emps.length} total employee record(s) (${activeCount} active). Shift is 9:00 AM – 6:30 PM.`;
     }
 
     if (ql.includes('resign') || ql.includes('notice')) {
       const pending = resigns.filter((r) => r.status === 'Pending').length;
-      return `J.A.R.V.I.S (Tier 1): Resignation Portal has ${resigns.length} total request(s) (${pending} Pending). Probation notice is 2 months; post-probation is 3 months. Only Susan Pereira approves, rejects, or extends resignations.`;
+      return `Resignation Portal has ${resigns.length} total request(s) (${pending} Pending). Probation notice is 2 months; post-probation is 3 months. Only Susan Pereira approves, rejects, or extends resignations.`;
     }
 
     if (ql.includes('leave') || ql.includes('leaves')) {
       const pending = leaves.filter((l) => l.status === 'Pending').length;
       const approved = leaves.filter((l) => l.status === 'Approved').length;
-      return `J.A.R.V.I.S (Tier 1): Leave Tracker summary — ${leaves.length} total request(s) (${pending} Pending, ${approved} Approved).`;
+      return `Leave Tracker summary — ${leaves.length} total request(s) (${pending} Pending, ${approved} Approved).`;
     }
 
     if (ql.includes('attendance') || ql.includes('clock') || ql.includes('late') || ql.includes('present')) {
       const today = safeTodayStr();
       const todayLogs = att.filter((a) => a.date === today);
       const lateCount = todayLogs.filter((a) => a.status === 'Late').length;
-      return `J.A.R.V.I.S (Tier 1): Attendance for ${today} — ${todayLogs.length} Present (${lateCount} Late against 09:00 AM shift + ${state.org.graceMinutes ?? 15}m grace).`;
+      return `Attendance for ${today} — ${todayLogs.length} Present (${lateCount} Late against 09:00 AM shift + ${state.org.graceMinutes ?? 15}m grace).`;
     }
 
     if (ql.includes('draft') || ql.includes('notice') || ql.includes('policy') || ql.includes('memo') || ql.includes('bulletin')) {
-      return `J.A.R.V.I.S Draft Bulletin (${state.org.name || 'Valad Infotech'}): "${q}" — Ready to post under Valad Bulletin & Announcements.`;
+      return `Draft Bulletin (${state.org.name || 'Valad Infotech'}): "${q}" — Ready to post under Valad Bulletin & Announcements.`;
     }
 
-    return `J.A.R.V.I.S (Tier 1 • ${state.org.name || 'Valad Infotech'}): Logged in as ${user.loginId} (${user.role}). Shift is 9:00 AM – 6:30 PM. Ask about headcount, attendance, leaves, resignations, or bulletins.`;
+    return `Logged in as ${user.loginId} (${user.role}) at ${state.org.name || 'Valad Infotech'}. Shift is 9:00 AM – 6:30 PM. Ask me about headcount, 9 AM attendance, leaves, resignations, or bulletins.`;
   }
 
   async function checkWebGpuCapability() {
@@ -302,19 +394,19 @@
     if (!secure) {
       return {
         supported: false,
-        reason: 'Browser WebGPU requires HTTPS or localhost. On plain LAN HTTP (such as 192.168.1.143:8080), J.A.R.V.I.S Tier 1 runs locally.'
+        reason: 'Browser WebGPU requires HTTPS or localhost. On plain LAN HTTP, J.A.R.V.I.S runs locally.'
       };
     }
     if (!hasGpu) {
       return {
         supported: false,
-        reason: 'navigator.gpu is not available in this browser environment. J.A.R.V.I.S Tier 1 remains active.'
+        reason: 'navigator.gpu is not available in this browser.'
       };
     }
     try {
       const adapter = await global.navigator.gpu.requestAdapter();
       if (!adapter) {
-        return { supported: false, reason: 'No WebGPU adapter returned by the browser.' };
+        return { supported: false, reason: 'No WebGPU adapter returned.' };
       }
       return { supported: true, reason: 'WebGPU adapter available.' };
     } catch (err) {
@@ -376,8 +468,6 @@
   }
 
   function buildUltraLightPresenceScript() {
-    // Ultra-light (~1.2 KB) native PowerShell script for shared LAN folder.
-    // Runs around 9:00 AM on PC unlock/boot, records first daily login as Present, and writes a tiny JSON ping.
     return [
       '$ErrorActionPreference = "SilentlyContinue"',
       '$shareDir = Split-Path -Parent $MyInvocation.MyCommand.Path',
@@ -405,9 +495,8 @@
 
   function buildWindowsStartupArtifacts(targetUrl) {
     const cleanUrl = String(targetUrl || 'http://192.168.1.143:8080/').trim();
-    const folderPath = 'Z:\\Astra HRMS';
+    const folderPath = 'C:\\Users\\Karan.Lavate\\SOFTWARES\\Astra HRMS';
 
-    // Detached background LAN host so closing VS Code or Ctrl+C does NOT stop http://192.168.1.143:8080
     const detachedLanServerPs1 = [
       `$root = "${folderPath}"`,
       '$port = 8080',
@@ -478,7 +567,7 @@
           isAdminOrUpper
             ? `<form id="astra-org-settings-form" class="astra-card p-5 grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div class="sm:col-span-4 pb-1 border-b border-black/10 dark:border-white/10">
-                  <h3 class="text-sm font-bold">Organization, Shift (9:00 AM – 6:30 PM) & LAN Configuration</h3>
+                  <h3 class="text-sm font-bold">Organization, Shift (9:00 AM – 6:30 PM) &amp; LAN Configuration</h3>
                   <p class="text-xs astra-muted">Authorized for HR and Upper Management.</p>
                 </div>
                 <div>
@@ -502,7 +591,7 @@
                   <select name="workweek" class="w-full px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 text-xs">
                     <option value="Mon - Sat" ${(state.org.workweek || 'Mon - Sat') === 'Mon - Sat' ? 'selected' : ''}>Mon - Sat</option>
                     <option value="Mon - Fri" ${state.org.workweek === 'Mon - Fri' ? 'selected' : ''}>Mon - Fri</option>
-                    <option value="2nd & 4th Sat Off" ${state.org.workweek === '2nd & 4th Sat Off' ? 'selected' : ''}>2nd & 4th Sat Off</option>
+                    <option value="2nd & 4th Sat Off" ${state.org.workweek === '2nd & 4th Sat Off' ? 'selected' : ''}>2nd &amp; 4th Sat Off</option>
                   </select>
                 </div>
                 <div>
@@ -553,37 +642,11 @@
           </div>
 
           <div class="astra-card p-4 space-y-2">
-            <h3 class="text-sm font-bold">Windows Startup Launcher (.bat) & HKCU (.reg)</h3>
+            <h3 class="text-sm font-bold">Windows Startup Launcher (.bat) &amp; HKCU (.reg)</h3>
             <p class="text-xs astra-muted">Auto-starts the detached LAN server on sign-in.</p>
             <pre id="astra-bat-preview" class="p-3 rounded-xl bg-black/10 dark:bg-white/5 text-xs overflow-x-auto font-mono">${e(artifacts.batScript)}</pre>
             <pre id="astra-reg-preview" class="p-3 rounded-xl bg-black/10 dark:bg-white/5 text-xs overflow-x-auto font-mono">${e(artifacts.regScript)}</pre>
           </div>
-        </div>
-      </div>
-    `;
-  }
-
-  function renderCopilotPanelHtml() {
-    const e = global.AstraState.escapeHtml;
-    return `
-      <div class="astra-card p-5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-bold">J.A.R.V.I.S Copilot (Tier 1 Local + Tier 2 WebLLM)</h3>
-            <p class="text-xs astra-muted">Model target: ${e(WEBLLM_MODEL_ID)} (loads on demand when WebGPU & secure context are available).</p>
-          </div>
-          <button id="astra-tier2-webllm-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-sky-700 hover:bg-sky-600 cursor-pointer">
-            Run J.A.R.V.I.S Tier 2
-          </button>
-        </div>
-        <div class="flex gap-2">
-          <input id="astra-copilot-input" type="text" placeholder="Ask J.A.R.V.I.S about headcount, attendance, leaves, resignations, or bulletins..." class="flex-1 px-3.5 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 text-xs" />
-          <button id="astra-copilot-ask-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-teal-700 hover:bg-teal-600 cursor-pointer">
-            Ask J.A.R.V.I.S
-          </button>
-        </div>
-        <div id="astra-copilot-output" class="p-3 rounded-xl border border-black/10 dark:border-white/10 text-xs leading-relaxed astra-muted">
-          J.A.R.V.I.S ready. Tier 1 answers immediately from local HR data; Tier 2 loads on demand.
         </div>
       </div>
     `;
@@ -716,47 +779,13 @@
         reader.readAsText(file);
       });
     }
-
-    const askBtn = document.getElementById('astra-copilot-ask-btn');
-    const copilotInput = document.getElementById('astra-copilot-input');
-    const copilotOut = document.getElementById('astra-copilot-output');
-
-    if (askBtn && copilotInput && copilotOut) {
-      askBtn.addEventListener('click', () => {
-        const state = global.AstraState.getState();
-        const secret = handleJarvisSecretOrChoice(copilotInput.value, state);
-        if (secret) {
-          copilotOut.textContent = secret.text;
-          if (secret.openGames && typeof global.AstraOpenSecretGames === 'function') {
-            global.AstraOpenSecretGames();
-          }
-          return;
-        }
-        copilotOut.textContent = buildTier1LocalAnswer(copilotInput.value, state);
-      });
-    }
-
-    const tier2Btn = document.getElementById('astra-tier2-webllm-btn');
-    if (tier2Btn && copilotInput && copilotOut) {
-      tier2Btn.addEventListener('click', async () => {
-        const prompt = copilotInput.value.trim() || 'Summarize key HR operational priorities for Valad Infotech.';
-        copilotOut.textContent = 'J.A.R.V.I.S checking WebGPU & loading WebLLM on demand...';
-        try {
-          const reply = await runTier2WebLlm(prompt, (statusMsg) => {
-            copilotOut.textContent = `J.A.R.V.I.S: ${statusMsg}`;
-          });
-          copilotOut.textContent = `J.A.R.V.I.S (Tier 2): ${reply}`;
-        } catch (err) {
-          const fallbackAns = buildTier1LocalAnswer(prompt, global.AstraState.getState());
-          copilotOut.textContent = `J.A.R.V.I.S Tier 2 unavailable (${err.message || 'WebGPU/context limit'}). ${fallbackAns}`;
-        }
-      });
-    }
   }
 
   global.AstraAiNews = {
     WEBLLM_MODEL_ID,
     SECRET_TRIGGER,
+    getMsnCardSvg,
+    fetchMsnNewsFeed,
     getValadBulletins,
     renderValadBulletinsSectionHtml,
     renderSecretGamesModalHtml,
@@ -767,7 +796,6 @@
     buildUltraLightPresenceScript,
     buildWindowsStartupArtifacts,
     renderSettingsAndWindowsView,
-    renderCopilotPanelHtml,
     bindAiNewsAndWindowsEvents
   };
 })(window);
