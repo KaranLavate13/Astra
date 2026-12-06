@@ -1,13 +1,36 @@
 (function (global) {
   'use strict';
 
-  let homeSectionTab = 'dashboard'; // 'dashboard' | 'news' | 'bulletin'
-  let secretNewsUnlocked = false;
-  let secretGamesVisible = false;
+  const SECRET_UNLOCK_KEY = 'astra_hrms_secret_unlocked_v1';
+
+  let homeSectionTab = 'dashboard'; // 'dashboard' | 'bulletin'
+  let secretUnlocked = false;
+  let iqCategoryFilter = 'All';
+  let revealedGameIds = new Set();
   let jarvisDrawerOpen = false;
-  let jarvisActiveTab = 'export'; // 'export' | 'chat'
+  let jarvisActiveTab = 'chat'; // 'chat' | 'export'
+  let jarvisMessages = [];
   let liveClockTimer = null;
   let globalListenersBound = false;
+
+  function loadSecretUnlockState() {
+    try {
+      return global.localStorage.getItem(SECRET_UNLOCK_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function saveSecretUnlockState(val) {
+    secretUnlocked = Boolean(val);
+    try {
+      if (secretUnlocked) {
+        global.localStorage.setItem(SECRET_UNLOCK_KEY, '1');
+      } else {
+        global.localStorage.removeItem(SECRET_UNLOCK_KEY);
+      }
+    } catch (_) {}
+  }
 
   function showToast(message, type = 'info') {
     const stack = document.getElementById('astra-toast-stack');
@@ -280,6 +303,22 @@
     return 'My Attendance & Swipe History';
   }
 
+  function ensureJarvisThread(user) {
+    if (!jarvisMessages.length) {
+      jarvisMessages.push({
+        sender: 'ai',
+        text: `Hey ${user ? user.loginId : 'there'} — J.A.R.V.I.S is online. Ask about headcount, 9 AM attendance, leaves, or resignations.`
+      });
+    }
+  }
+
+  function pushJarvisMessage(sender, text, extraHtml = '') {
+    jarvisMessages.push({ sender, text: String(text || ''), extraHtml });
+    if (jarvisMessages.length > 30) {
+      jarvisMessages = jarvisMessages.slice(-30);
+    }
+  }
+
   function renderJarvisWidget(state) {
     const container = document.getElementById('astra-jarvis-container');
     if (!container) return;
@@ -291,25 +330,56 @@
       return;
     }
 
+    ensureJarvisThread(user);
     const e = global.AstraState.escapeHtml;
     const suggestions = getExportSuggestionsForUser(state);
+
+    const threadHtml = jarvisMessages
+      .map((m) => {
+        if (m.sender === 'user') {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[82%] px-3 py-2 rounded-2xl rounded-br-sm bg-teal-700 text-white text-xs leading-relaxed shadow-sm">
+                ${e(m.text)}
+              </div>
+            </div>`;
+        }
+        return `
+          <div class="flex items-start gap-2">
+            <div class="w-6 h-6 rounded-full bg-teal-600/15 text-teal-700 dark:text-teal-300 flex items-center justify-center text-[10px] font-extrabold shrink-0 mt-0.5">AI</div>
+            <div class="max-w-[85%] px-3 py-2 rounded-2xl rounded-tl-sm border border-black/10 dark:border-white/10 bg-white/80 dark:bg-slate-900/75 text-xs leading-relaxed space-y-2">
+              <p>${e(m.text)}</p>
+              ${m.extraHtml || ''}
+            </div>
+          </div>`;
+      })
+      .join('');
 
     const drawerBody =
       jarvisActiveTab === 'chat'
         ? `
         <div class="space-y-3">
-          <p class="text-[11px] astra-muted">Ask J.A.R.V.I.S about headcount, 09:00 AM attendance, leaves, resignations, or bulletins.</p>
-          <div class="flex gap-1.5">
-            <input id="astra-jarvis-chat-input" type="text" placeholder="Ask J.A.R.V.I.S..." class="flex-1 px-3 py-1.5 rounded-xl border border-black/15 dark:border-white/15 bg-white/85 dark:bg-slate-900/80 text-xs" />
-            <button type="button" data-action="jarvis-ask-tier1" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-teal-700 hover:bg-teal-600 cursor-pointer">Ask</button>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-quick-prompt="Headcount" class="px-2.5 py-1 rounded-full text-[11px] font-semibold astra-btn-ghost cursor-pointer">Headcount</button>
+            <button type="button" data-quick-prompt="9 AM Attendance" class="px-2.5 py-1 rounded-full text-[11px] font-semibold astra-btn-ghost cursor-pointer">Attendance</button>
+            <button type="button" data-quick-prompt="Resignations" class="px-2.5 py-1 rounded-full text-[11px] font-semibold astra-btn-ghost cursor-pointer">Resignations</button>
+            <button type="button" data-quick-prompt="Leaves" class="px-2.5 py-1 rounded-full text-[11px] font-semibold astra-btn-ghost cursor-pointer">Leaves</button>
           </div>
-          <div class="flex justify-end">
-            <button type="button" data-action="jarvis-ask-tier2" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
-              Run Tier 2 WebLLM (${e(global.AstraAiNews.WEBLLM_MODEL_ID)})
+
+          <div id="astra-jarvis-chat-thread" class="space-y-2.5 p-2.5 rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] max-h-60 overflow-y-auto">
+            ${threadHtml}
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <input id="astra-jarvis-chat-input" type="text" placeholder="Message J.A.R.V.I.S..." class="flex-1 px-3.5 py-2 rounded-full border border-black/15 dark:border-white/15 bg-white/90 dark:bg-slate-900/85 text-xs" />
+            <button type="button" data-action="jarvis-ask-tier1" class="px-3.5 py-2 rounded-full text-xs font-bold text-white bg-teal-700 hover:bg-teal-600 cursor-pointer">Send</button>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] astra-muted">
+            <span>Zero-key local copilot</span>
+            <button type="button" data-action="jarvis-ask-tier2" class="font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+              WebLLM (${e(global.AstraAiNews.WEBLLM_MODEL_ID.split('-')[0])})
             </button>
-          </div>
-          <div id="astra-jarvis-chat-output" class="p-3 rounded-xl border border-black/10 dark:border-white/10 text-xs leading-relaxed astra-muted max-h-48 overflow-y-auto">
-            J.A.R.V.I.S online for ${e(user.loginId)}. How can I help?
           </div>
         </div>`
         : `
@@ -348,19 +418,22 @@
 
       <div
         id="astra-jarvis-drawer"
-        class="astra-overlay-surface ${jarvisDrawerOpen ? '' : 'hidden'} fixed bottom-16 left-4 z-40 w-80 sm:w-96 max-h-[78vh] overflow-y-auto rounded-[20px] p-4 space-y-3"
+        class="astra-overlay-surface ${jarvisDrawerOpen ? '' : 'hidden'} fixed bottom-16 left-4 z-40 w-80 sm:w-96 max-h-[80vh] overflow-y-auto rounded-[22px] p-4 space-y-3"
       >
         <div class="flex items-center justify-between border-b border-black/10 dark:border-white/10 pb-2">
-          <div>
-            <p class="text-xs font-bold">J.A.R.V.I.S Assistant</p>
-            <p class="text-[11px] astra-muted">${e(user.loginId)} • ${e(user.hierarchyLevel)}</p>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <div>
+              <p class="text-xs font-bold">J.A.R.V.I.S</p>
+              <p class="text-[11px] astra-muted">${e(user.loginId)} • ${e(user.hierarchyLevel)}</p>
+            </div>
           </div>
           <button type="button" data-action="close-jarvis" class="astra-btn-ghost px-2 py-1 rounded-lg text-xs cursor-pointer">Close</button>
         </div>
 
         <div class="flex gap-1 border-b border-black/10 dark:border-white/10">
+          <button type="button" data-action="jarvis-tab" data-tab="chat" class="astra-subtab ${jarvisActiveTab === 'chat' ? 'is-active' : ''}">Chat</button>
           <button type="button" data-action="jarvis-tab" data-tab="export" class="astra-subtab ${jarvisActiveTab === 'export' ? 'is-active' : ''}">Excel Reports</button>
-          <button type="button" data-action="jarvis-tab" data-tab="chat" class="astra-subtab ${jarvisActiveTab === 'chat' ? 'is-active' : ''}">Chat Copilot</button>
         </div>
 
         ${drawerBody}
@@ -384,6 +457,12 @@
 
     const railItems = [
       { hash: '#/home', icon: 'layout-dashboard', title: 'Home' },
+      ...(secretUnlocked
+        ? [
+            { hash: '#/news', icon: 'newspaper', title: 'News' },
+            { hash: '#/iq-games', icon: 'brain', title: '100 IQ Games' }
+          ]
+        : []),
       { hash: '#/directory', icon: 'users', title: 'Employee & Roster' },
       { hash: '#/attendance', icon: 'clock', title: 'Attendance & Live Status' },
       { hash: '#/leaves', icon: 'calendar-off', title: 'Leave Tracker' },
@@ -394,7 +473,7 @@
       { hash: '#/documents', icon: 'folder-lock', title: 'Policy Vault' },
       { hash: '#/rollback', icon: 'history', title: '50-Step Rollback' },
       { hash: '#/settings', icon: 'settings', title: 'Settings' }
-    ].filter((it) => visibleSet.has(it.hash));
+    ].filter((it) => it.hash === '#/news' || it.hash === '#/iq-games' || visibleSet.has(it.hash));
 
     railEl.innerHTML = railItems
       .map(
@@ -410,12 +489,13 @@
       )
       .join('');
 
-    // Home -> (optional unlocked News tab between Home & Valad Bulletin) -> Valad Bulletin
+    // Home -> (when unlocked via secret phrase: News & 100 IQ Games) -> Valad Bulletin
     const homeGroupItems = [
       { hash: '#/home', homeTab: 'dashboard', icon: 'layout-dashboard', label: 'Home' }
     ];
-    if (secretNewsUnlocked) {
-      homeGroupItems.push({ hash: '#/home', homeTab: 'news', icon: 'newspaper', label: 'News' });
+    if (secretUnlocked) {
+      homeGroupItems.push({ hash: '#/news', icon: 'newspaper', label: 'News' });
+      homeGroupItems.push({ hash: '#/iq-games', icon: 'brain', label: '100 IQ Games' });
     }
     homeGroupItems.push({ hash: '#/home', homeTab: 'bulletin', icon: 'megaphone', label: 'Valad Bulletin' });
 
@@ -458,12 +538,12 @@
 
     navEl.innerHTML = groups
       .map((grp) => {
-        const filtered = grp.items.filter((it) => visibleSet.has(it.hash));
+        const filtered = grp.items.filter((it) => it.hash === '#/news' || it.hash === '#/iq-games' || visibleSet.has(it.hash));
         if (!filtered.length) return '';
         const links = filtered
           .map((it) => {
             let isCurrent = activeHash === it.hash;
-            if (it.homeTab) {
+            if (it.hash === '#/home' && it.homeTab) {
               isCurrent = activeHash === '#/home' && homeSectionTab === it.homeTab;
             } else if (it.dirTab) {
               isCurrent = activeHash === '#/directory' && dirSubTab === it.dirTab;
@@ -528,66 +608,210 @@
     }
   }
 
-  function renderMsnSecretNewsTabHtml(state) {
+  // PROPER NEWS PAGE (#/news) WITH MSN-STYLE IMAGE CARDS
+  function renderNewsPageView(state) {
     const e = global.AstraState.escapeHtml;
-    const bulletins = global.AstraAiNews.getValadBulletins(state);
-    const cards = bulletins.map((b, idx) => ({
-      title: b.title,
-      source: `${b.postedBy} • ${b.tag}`,
-      date: b.date,
-      summary: b.body,
-      image: global.AstraAiNews.getMsnCardSvg(b.tag, idx)
-    }));
-
-    const hero = cards[0];
-    const rest = cards.slice(1);
-
     return `
       <div class="space-y-5">
-        <div class="astra-card p-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="astra-card p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold">MSN-Style News Deck (Unlocked via Secret Phrase)</h3>
-            <p class="text-xs astra-muted">Visual headline cards between Home and Valad Bulletin.</p>
+            <h3 class="text-sm font-bold">MSN Visual News Feed</h3>
+            <p id="astra-secret-news-meta" class="text-xs astra-muted">Loading visual news cards...</p>
           </div>
-          <button type="button" data-home-tab="dashboard" class="astra-btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">
-            Back to Home Dashboard
-          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" data-action="refresh-secret-news" class="astra-btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">
+              Refresh Feed
+            </button>
+            <button type="button" data-route="#/iq-games" class="astra-pill px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">
+              100 IQ Games →
+            </button>
+          </div>
         </div>
+        <div id="astra-secret-news-cards" class="space-y-4">
+          <div class="astra-card h-64 animate-pulse p-5 flex items-end">
+            <p class="text-xs astra-muted">Fetching visual news stories...</p>
+          </div>
+        </div>
+      </div>
+    `;
+  }
 
-        ${
-          hero
-            ? `<article class="relative rounded-[20px] overflow-hidden min-h-[260px] flex flex-col justify-end border border-black/10 dark:border-white/10">
-                <img src="${e(hero.image)}" alt="${e(hero.title)}" class="absolute inset-0 w-full h-full object-cover" />
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent"></div>
-                <div class="relative z-10 p-5 text-white space-y-1.5">
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-600">${e(hero.source)}</span>
-                  <h4 class="text-lg sm:text-xl font-extrabold">${e(hero.title)}</h4>
-                  <p class="text-xs text-slate-200 max-w-2xl">${e(hero.summary)}</p>
-                </div>
-              </article>`
-            : ''
-        }
+  function paintNewsCards(feed) {
+    const wrap = document.getElementById('astra-secret-news-cards');
+    const meta = document.getElementById('astra-secret-news-meta');
+    if (!wrap) return;
+    const e = global.AstraState.escapeHtml;
+    const items = (feed && Array.isArray(feed.items)) ? feed.items : [];
+    if (meta && feed) {
+      meta.textContent = `${feed.stage || 'News Deck'} • ${feed.fromCache ? 'Cached (15m)' : 'Live'} • ${items.length} stories`;
+    }
+    if (!items.length) {
+      wrap.innerHTML = `<div class="astra-card p-6 text-xs astra-muted">No news cards available right now.</div>`;
+      return;
+    }
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          ${rest
+    const hero = items[0];
+    const side = items.slice(1, 4);
+    const grid = items.slice(4);
+
+    const openTag = (url, cls) =>
+      url
+        ? `<a href="${e(url)}" target="_blank" rel="noopener noreferrer" class="${cls}">`
+        : `<article class="${cls}">`;
+    const closeTag = (url) => (url ? '</a>' : '</article>');
+
+    const heroHtml = `
+      ${openTag(hero.url, 'lg:col-span-2 group relative rounded-[20px] overflow-hidden min-h-[300px] sm:min-h-[350px] flex flex-col justify-end border border-black/10 dark:border-white/10 shadow-md')}
+        <img src="${e(hero.imageUrl)}" alt="${e(hero.title)}" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/50 to-transparent"></div>
+        <div class="relative z-10 p-5 sm:p-6 text-white space-y-1.5">
+          <div class="flex items-center gap-2 text-[11px] font-bold">
+            <span class="px-2.5 py-0.5 rounded-full bg-teal-500 text-white">${e(hero.category || 'Top Story')}</span>
+            <span class="text-slate-200">${e(hero.source || 'News')}</span>
+            <span class="text-slate-300">• ${e(hero.publishedAt || 'Today')}</span>
+          </div>
+          <h4 class="text-lg sm:text-2xl font-extrabold leading-snug">${e(hero.title)}</h4>
+          ${hero.summary ? `<p class="text-xs sm:text-sm text-slate-200 line-clamp-2 max-w-2xl">${e(hero.summary)}</p>` : ''}
+        </div>
+      ${closeTag(hero.url)}
+    `;
+
+    const sideHtml = side.length
+      ? `<div class="flex flex-col gap-3">
+          ${side
             .map(
-              (c) => `
-            <article class="astra-card overflow-hidden flex flex-col">
-              <div class="aspect-video w-full overflow-hidden bg-slate-800">
-                <img src="${e(c.image)}" alt="${e(c.title)}" class="w-full h-full object-cover" />
+              (st) => `
+            ${openTag(st.url, 'astra-card group flex items-stretch gap-3 p-2.5 overflow-hidden hover:border-teal-500/50 transition')}
+              <div class="w-28 h-24 rounded-xl overflow-hidden shrink-0 bg-slate-800">
+                <img src="${e(st.imageUrl)}" alt="${e(st.title)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                <span class="text-[10px] font-bold uppercase astra-accent-text">${e(st.category || 'News')} • ${e(st.source || '')}</span>
+                <h5 class="text-xs font-bold leading-snug line-clamp-2">${e(st.title)}</h5>
+                <span class="text-[10px] astra-muted">${e(st.publishedAt || 'Today')}</span>
+              </div>
+            ${closeTag(st.url)}
+          `
+            )
+            .join('')}
+        </div>`
+      : '';
+
+    const gridHtml = grid.length
+      ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${grid
+            .map(
+              (st) => `
+            ${openTag(st.url, 'astra-card group overflow-hidden flex flex-col hover:border-teal-500/50 transition')}
+              <div class="relative aspect-video w-full overflow-hidden bg-slate-800">
+                <img src="${e(st.imageUrl)}" alt="${e(st.title)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-950/75 text-white">${e(st.category || 'News')}</span>
               </div>
               <div class="p-4 flex-1 flex flex-col justify-between space-y-2 text-xs">
                 <div class="space-y-1">
                   <p class="text-[11px] astra-muted flex items-center justify-between">
-                    <span class="font-semibold astra-accent-text">${e(c.source)}</span>
-                    <span>${e(c.date)}</span>
+                    <span class="font-semibold">${e(st.source || 'News')}</span>
+                    <span>${e(st.publishedAt || 'Today')}</span>
                   </p>
-                  <h4 class="text-sm font-bold leading-snug">${e(c.title)}</h4>
-                  <p class="astra-muted leading-relaxed">${e(c.summary)}</p>
+                  <h5 class="text-sm font-bold leading-snug">${e(st.title)}</h5>
+                  ${st.summary ? `<p class="astra-muted line-clamp-2 leading-relaxed">${e(st.summary)}</p>` : ''}
                 </div>
+                ${st.url ? `<span class="text-[11px] font-semibold astra-accent-text">Open story ↗</span>` : ''}
               </div>
-            </article>`
+            ${closeTag(st.url)}
+          `
             )
+            .join('')}
+        </div>`
+      : '';
+
+    wrap.innerHTML = `
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+        ${heroHtml}
+        ${sideHtml}
+      </div>
+      ${gridHtml}
+    `;
+  }
+
+  async function hydrateSecretNewsPage(state, forceRefresh = false) {
+    if (!global.AstraAiNews || typeof global.AstraAiNews.fetchMsnNewsFeed !== 'function') return;
+    const feed = await global.AstraAiNews.fetchMsnNewsFeed(state, forceRefresh);
+    paintNewsCards(feed);
+  }
+
+  // PROPER 100 SMALL IQ GAMES PAGE (#/iq-games)
+  function renderIqGamesPageView() {
+    const e = global.AstraState.escapeHtml;
+    const allGames =
+      global.AstraAiNews && typeof global.AstraAiNews.build100CognitiveGames === 'function'
+        ? global.AstraAiNews.build100CognitiveGames()
+        : [];
+    const categories = [
+      'All',
+      'Number Logic & Sequences',
+      'Word & Anagram Puzzles',
+      'Spatial & Pattern Grids',
+      'Memory & Stroop Reflex',
+      'Deductive & Truth Riddles'
+    ];
+    const filtered =
+      iqCategoryFilter === 'All'
+        ? allGames
+        : allGames.filter((g) => g.category === iqCategoryFilter);
+
+    return `
+      <div class="space-y-5">
+        <div class="astra-card p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold">100 Small IQ-Building Games</h3>
+            <p class="text-xs astra-muted">Solved: <strong>${revealedGameIds.size}</strong> / 100 • Click any puzzle card to flip/reveal its answer.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-action="reset-iq-progress" class="astra-btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">
+              Reset Answers
+            </button>
+            <button type="button" data-route="#/news" class="astra-pill px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">
+              ← MSN News
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          ${categories
+            .map(
+              (cat) => `
+            <button
+              type="button"
+              data-action="iq-cat"
+              data-cat="${e(cat)}"
+              class="px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
+                iqCategoryFilter === cat ? 'bg-teal-700 text-white' : 'astra-btn-ghost'
+              }"
+            >
+              ${e(cat)}
+            </button>`
+            )
+            .join('')}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          ${filtered
+            .map((g) => {
+              const shown = revealedGameIds.has(g.id);
+              return `
+                <div data-toggle-iq-id="${g.id}" class="astra-card p-4 hover:border-teal-500 transition cursor-pointer space-y-2">
+                  <div class="flex items-center justify-between text-[10px] font-bold astra-accent-text">
+                    <span>PUZZLE #${g.id}</span>
+                    <span class="astra-muted truncate ml-2">${e(g.category)}</span>
+                  </div>
+                  <p class="font-semibold leading-snug">${e(g.prompt)}</p>
+                  <p class="${shown ? '' : 'hidden'} text-[11px] font-bold text-emerald-700 dark:text-emerald-300 pt-2 border-t border-black/10 dark:border-white/10">
+                    Solution: ${e(g.answer)}
+                  </p>
+                  <p class="text-[10px] astra-muted">${shown ? 'Click to hide answer' : 'Click to reveal answer'}</p>
+                </div>`;
+            })
             .join('')}
         </div>
       </div>
@@ -664,17 +888,6 @@
     }
 
     const leaveItems = (state.leaves || []).slice(-5).reverse();
-
-    if (homeSectionTab === 'news' && secretNewsUnlocked) {
-      return `
-        <div class="space-y-6">
-          ${renderMsnSecretNewsTabHtml(state)}
-          <div id="astra-home-bulletin-anchor">
-            ${global.AstraAiNews.renderValadBulletinsSectionHtml(state)}
-          </div>
-        </div>
-      `;
-    }
 
     if (homeSectionTab === 'bulletin') {
       return `
@@ -808,12 +1021,12 @@
                 <button type="button" data-route="#/settings" class="text-xs astra-muted hover:text-teal-600 cursor-pointer">↗</button>
               </div>
               <div class="grid grid-cols-2 gap-2 text-xs">
-                <button type="button" data-route="#/attendance" class="text-left font-medium hover:text-teal-600 cursor-pointer">9 AM Presence & Swipes</button>
+                <button type="button" data-route="#/attendance" class="text-left font-medium hover:text-teal-600 cursor-pointer">9 AM Presence &amp; Swipes</button>
                 <button type="button" data-route="#/resignations" class="text-left font-medium hover:text-teal-600 cursor-pointer">Resignation Portal</button>
-                <button type="button" data-route="#/directory" class="text-left font-medium hover:text-teal-600 cursor-pointer">Roster & Remove Staff</button>
+                <button type="button" data-route="#/directory" class="text-left font-medium hover:text-teal-600 cursor-pointer">Roster &amp; Remove Staff</button>
                 <button type="button" data-route="#/documents" class="text-left font-medium hover:text-teal-600 cursor-pointer">Policy Vault</button>
                 <button type="button" data-route="#/helpdesk" class="text-left font-medium hover:text-teal-600 cursor-pointer">HR Helpdesk (${openTickets})</button>
-                <button type="button" data-action="toggle-jarvis" class="text-left font-semibold astra-accent-text hover:underline cursor-pointer">J.A.R.V.I.S & Excel</button>
+                <button type="button" data-action="toggle-jarvis" class="text-left font-semibold astra-accent-text hover:underline cursor-pointer">J.A.R.V.I.S &amp; Excel</button>
               </div>
             </div>
           </div>
@@ -938,8 +1151,6 @@
           </div>
         </div>
 
-        ${secretGamesVisible ? global.AstraAiNews.renderSecretGamesModalHtml() : ''}
-
         <!-- VALAD BULLETIN IN FRONT END -->
         <div id="astra-home-bulletin-anchor">
           ${global.AstraAiNews.renderValadBulletinsSectionHtml(state)}
@@ -960,7 +1171,7 @@
       <div class="space-y-6">
         <div class="astra-card p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold">50-Step Snapshot Rollback & Audit Log</h3>
+            <h3 class="text-sm font-bold">50-Step Snapshot Rollback &amp; Audit Log</h3>
             <p class="text-xs astra-muted">Snapshots stored: ${meta.snapshots.length} / ${meta.max} • Shortcuts: Ctrl+Z (Undo), Ctrl+Y (Redo)</p>
           </div>
           <div class="flex gap-2">
@@ -1043,22 +1254,26 @@
     });
   }
 
+  // WORKING NAVIGATION TABS BETWEEN HOME AND VALAD BULLETIN
   function renderSubTabs(activeHash) {
     const subEl = document.getElementById('astra-subtabs');
     if (!subEl) return;
 
-    // Between Home and Valad Bulletin, show News only once the secret phrase unlocks it
-    if (activeHash === '#/home') {
+    const isHomeSpace = activeHash === '#/home' || activeHash === '#/news' || activeHash === '#/iq-games';
+    if (isHomeSpace) {
       const tabs = [
-        `<button type="button" data-home-tab="dashboard" class="astra-subtab ${homeSectionTab === 'dashboard' ? 'is-active' : ''}">Home</button>`
+        `<button type="button" data-nav-tab="#/home" data-home-tab="dashboard" class="astra-subtab ${activeHash === '#/home' && homeSectionTab === 'dashboard' ? 'is-active' : ''}">Home</button>`
       ];
-      if (secretNewsUnlocked) {
+      if (secretUnlocked) {
         tabs.push(
-          `<button type="button" data-home-tab="news" class="astra-subtab ${homeSectionTab === 'news' ? 'is-active' : ''}">News</button>`
+          `<button type="button" data-nav-tab="#/news" class="astra-subtab ${activeHash === '#/news' ? 'is-active' : ''}">News</button>`
+        );
+        tabs.push(
+          `<button type="button" data-nav-tab="#/iq-games" class="astra-subtab ${activeHash === '#/iq-games' ? 'is-active' : ''}">100 IQ Games</button>`
         );
       }
       tabs.push(
-        `<button type="button" data-home-tab="bulletin" class="astra-subtab ${homeSectionTab === 'bulletin' ? 'is-active' : ''}">Valad Bulletin</button>`
+        `<button type="button" data-nav-tab="#/home" data-home-tab="bulletin" class="astra-subtab ${activeHash === '#/home' && homeSectionTab === 'bulletin' ? 'is-active' : ''}">Valad Bulletin</button>`
       );
       subEl.innerHTML = tabs.join('');
       return;
@@ -1109,10 +1324,16 @@
       global.location.hash && global.location.hash !== '#/login'
         ? global.location.hash
         : '#/home';
-    const check = global.AstraRouter.canAccessRoute(rawHash, state);
-    const activeHash = check.allowed
-      ? global.AstraRouter.normalizeHash(rawHash)
-      : check.redirectTo || '#/home';
+
+    let activeHash = '#/home';
+    if (rawHash === '#/news' || rawHash === '#/iq-games') {
+      activeHash = secretUnlocked ? rawHash : '#/home';
+    } else {
+      const check = global.AstraRouter.canAccessRoute(rawHash, state);
+      activeHash = check.allowed
+        ? global.AstraRouter.normalizeHash(rawHash)
+        : check.redirectTo || '#/home';
+    }
 
     if (global.location.hash !== activeHash) {
       try {
@@ -1130,14 +1351,17 @@
       statusEl.textContent = `${orgTitle} • ${user.loginId} (${user.hierarchyLevel})`;
     }
 
+    const pageTitleMap = {
+      '#/news': 'News',
+      '#/iq-games': '100 IQ Games'
+    };
     const routeObj = global.AstraRouter.ROUTES.find((r) => r.hash === activeHash) || { label: 'Home Dashboard' };
     if (titleEl) {
       titleEl.textContent =
-        activeHash === '#/home' && homeSectionTab === 'news'
-          ? 'News'
-          : activeHash === '#/home' && homeSectionTab === 'bulletin'
+        pageTitleMap[activeHash] ||
+        (activeHash === '#/home' && homeSectionTab === 'bulletin'
           ? 'Valad Bulletin'
-          : routeObj.label;
+          : routeObj.label);
     }
     if (subtitleEl) {
       subtitleEl.textContent = `${state.org.name || 'Valad Infotech'} • Shift 9:00 AM – 6:30 PM • ${user.loginId} (${user.hierarchyLevel})`;
@@ -1148,6 +1372,10 @@
     let html = '';
     if (activeHash === '#/home') {
       html = renderHomeView(state);
+    } else if (activeHash === '#/news') {
+      html = renderNewsPageView(state);
+    } else if (activeHash === '#/iq-games') {
+      html = renderIqGamesPageView();
     } else if (activeHash === '#/attendance') {
       html = global.AstraHrCore.renderAttendanceView();
     } else if (activeHash === '#/leaves') {
@@ -1161,17 +1389,17 @@
     } else if (activeHash === '#/credentials') {
       html = global.AstraHrCore.renderCredentialsView();
     } else if (activeHash === '#/disciplinary') {
-      html = `<div class="astra-card p-5 text-xs astra-muted">Employee standing & counseling logs are managed via HR & Roster records.</div>`;
+      html = `<div class="astra-card p-5 text-xs astra-muted">Employee standing &amp; counseling logs are managed via HR &amp; Roster records.</div>`;
     } else if (activeHash === '#/performance') {
-      html = `<div class="astra-card p-5 text-xs astra-muted">Department goals & reviews are tracked across Valad Infotech teams.</div>`;
+      html = `<div class="astra-card p-5 text-xs astra-muted">Department goals &amp; reviews are tracked across Valad Infotech teams.</div>`;
     } else if (activeHash === '#/expenses') {
       const exps = state.expenses || [];
       html = `<div class="astra-card p-5 text-xs astra-muted">Expense Claims logged: ${exps.length}. Use J.A.R.V.I.S Export for CSV registers.</div>`;
     } else if (activeHash === '#/helpdesk') {
       const tix = state.tickets || [];
-      html = `<div class="astra-card p-5 text-xs astra-muted">HR Helpdesk tickets logged: ${tix.length}. Contact HR / Susan Pereira for policy & resignation support.</div>`;
+      html = `<div class="astra-card p-5 text-xs astra-muted">HR Helpdesk tickets logged: ${tix.length}. Contact HR / Susan Pereira for policy &amp; resignation support.</div>`;
     } else if (activeHash === '#/documents') {
-      html = `<div class="astra-card p-5 space-y-2 text-xs"><h3 class="text-sm font-bold">Valad Infotech Policy Vault</h3><p class="astra-muted">• Shift Timing: 9:00 AM – 6:30 PM (First 9:00 AM PC unlock/boot marks Present)</p><p class="astra-muted">• Resignation Notice Period: 2 months during probation; 3 months after probation completion.</p><p class="astra-muted">• Resignation Approvals & Extensions: Exclusively managed by Susan Pereira (Sus.Pe).</p></div>`;
+      html = `<div class="astra-card p-5 space-y-2 text-xs"><h3 class="text-sm font-bold">Valad Infotech Policy Vault</h3><p class="astra-muted">• Shift Timing: 9:00 AM – 6:30 PM (First 9:00 AM PC unlock/boot marks Present)</p><p class="astra-muted">• Resignation Notice Period: 2 months during probation; 3 months after probation completion.</p><p class="astra-muted">• Resignation Approvals &amp; Extensions: Exclusively managed by Susan Pereira (Sus.Pe).</p></div>`;
     } else if (activeHash === '#/rollback') {
       html = renderRollbackView(state);
     } else if (activeHash === '#/settings') {
@@ -1194,15 +1422,60 @@
       startLiveClockLoop();
     }
 
+    if (activeHash === '#/news') {
+      hydrateSecretNewsPage(state, false);
+    }
+
     refreshIcons();
   }
 
-  global.AstraOpenSecretGames = function () {
-    secretGamesVisible = true;
-    homeSectionTab = 'dashboard';
-    global.AstraRouter.navigateTo('#/home');
-    renderCurrentRoute();
-  };
+  function submitJarvisPrompt(rawQuestion) {
+    const state = global.AstraState.getState();
+    const cleanQ = String(rawQuestion || '').trim();
+    if (!cleanQ) return;
+
+    pushJarvisMessage('user', cleanQ);
+    const lower = cleanQ.toLowerCase();
+
+    if (lower.includes(global.AstraAiNews.SECRET_TRIGGER)) {
+      saveSecretUnlockState(true);
+      try {
+        global.location.hash = '#/news';
+      } catch (_) {}
+      showToast('Secret unlocked! Refreshing and adding News & 100 IQ Games tabs...', 'success');
+      global.setTimeout(() => {
+        global.location.reload();
+      }, 250);
+      return;
+    }
+
+    const secret = global.AstraAiNews.handleJarvisSecretOrChoice(cleanQ, state);
+    if (secret) {
+      if (secret.unlockedSecret) saveSecretUnlockState(true);
+      const extraBtns = secret.unlockedSecret
+        ? `<div class="flex flex-wrap gap-1.5 pt-1">
+            <button type="button" data-nav-tab="#/news" class="px-2.5 py-1 rounded-lg bg-teal-700 text-white text-[11px] font-bold cursor-pointer">Open News Page</button>
+            <button type="button" data-nav-tab="#/iq-games" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer">Open 100 IQ Games</button>
+           </div>`
+        : '';
+      pushJarvisMessage('ai', secret.text, extraBtns);
+      renderJarvisWidget(state);
+      refreshIcons();
+      if (secret.openGames) {
+        global.location.hash = '#/iq-games';
+      } else if (secret.showNews) {
+        global.location.hash = '#/news';
+      }
+      return;
+    }
+
+    const ans = global.AstraAiNews.buildTier1LocalAnswer(cleanQ, state);
+    pushJarvisMessage('ai', ans);
+    renderJarvisWidget(state);
+    refreshIcons();
+    const thread = document.getElementById('astra-jarvis-chat-thread');
+    if (thread) thread.scrollTop = thread.scrollHeight;
+  }
 
   function bindGlobalDelegatedListeners() {
     if (globalListenersBound) return;
@@ -1218,22 +1491,79 @@
       }
     });
 
-    document.addEventListener('click', async (ev) => {
-      const homeTabBtn = ev.target.closest('[data-home-tab]');
-      if (homeTabBtn) {
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && ev.target && ev.target.id === 'astra-jarvis-chat-input') {
         ev.preventDefault();
-        const nextTab = homeTabBtn.getAttribute('data-home-tab') || 'dashboard';
-        homeSectionTab = nextTab;
-        global.AstraRouter.navigateTo('#/home');
-        renderCurrentRoute();
+        const val = ev.target.value;
+        ev.target.value = '';
+        submitJarvisPrompt(val);
         return;
       }
 
-      const revealGameCard = ev.target.closest('[data-reveal-game]');
-      if (revealGameCard) {
-        const gid = revealGameCard.getAttribute('data-reveal-game');
-        const ansEl = document.getElementById(`astra-game-ans-${gid}`);
-        if (ansEl) ansEl.classList.toggle('hidden');
+      const target = ev.target;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isTyping) return;
+
+      if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && String(ev.key).toLowerCase() === 'z') {
+        if (global.AstraRouter && global.AstraRouter.isHr()) {
+          ev.preventDefault();
+          const res = global.AstraState.undoSnapshot();
+          if (res.ok) {
+            showToast(`Undid: ${res.snapshot.label}`, 'info');
+            renderCurrentRoute();
+          }
+        }
+      } else if (
+        ((ev.ctrlKey || ev.metaKey) && String(ev.key).toLowerCase() === 'y') ||
+        ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && String(ev.key).toLowerCase() === 'z')
+      ) {
+        if (global.AstraRouter && global.AstraRouter.isHr()) {
+          ev.preventDefault();
+          const res = global.AstraState.redoSnapshot();
+          if (res.ok) {
+            showToast(`Redid: ${res.snapshot.label}`, 'info');
+            renderCurrentRoute();
+          }
+        }
+      }
+    });
+
+    document.addEventListener('click', async (ev) => {
+      const quickBtn = ev.target.closest('[data-quick-prompt]');
+      if (quickBtn) {
+        ev.preventDefault();
+        submitJarvisPrompt(quickBtn.getAttribute('data-quick-prompt') || '');
+        return;
+      }
+
+      const navTabBtn = ev.target.closest('[data-nav-tab]');
+      if (navTabBtn) {
+        ev.preventDefault();
+        const dest = navTabBtn.getAttribute('data-nav-tab') || '#/home';
+        const hTab = navTabBtn.getAttribute('data-home-tab');
+        if (hTab) homeSectionTab = hTab;
+        else if (dest === '#/home') homeSectionTab = 'dashboard';
+        if (global.location.hash !== dest) {
+          global.location.hash = dest;
+        } else {
+          renderCurrentRoute();
+        }
+        return;
+      }
+
+      const toggleIqCard = ev.target.closest('[data-toggle-iq-id]');
+      if (toggleIqCard) {
+        const gid = Number(toggleIqCard.getAttribute('data-toggle-iq-id'));
+        if (gid) {
+          if (revealedGameIds.has(gid)) revealedGameIds.delete(gid);
+          else revealedGameIds.add(gid);
+          renderCurrentRoute();
+        }
         return;
       }
 
@@ -1249,6 +1579,26 @@
       const actionEl = ev.target.closest('[data-action]');
       if (actionEl) {
         const action = actionEl.getAttribute('data-action');
+
+        if (action === 'iq-cat') {
+          ev.preventDefault();
+          iqCategoryFilter = actionEl.getAttribute('data-cat') || 'All';
+          renderCurrentRoute();
+          return;
+        }
+
+        if (action === 'reset-iq-progress') {
+          ev.preventDefault();
+          revealedGameIds.clear();
+          renderCurrentRoute();
+          return;
+        }
+
+        if (action === 'refresh-secret-news') {
+          ev.preventDefault();
+          hydrateSecretNewsPage(global.AstraState.getState(), true);
+          return;
+        }
 
         if (action === 'toggle-theme') {
           ev.preventDefault();
@@ -1273,8 +1623,6 @@
           ev.preventDefault();
           global.AstraHrCore.signOutUser({ clockOutFirst: false });
           jarvisDrawerOpen = false;
-          secretNewsUnlocked = false;
-          secretGamesVisible = false;
           homeSectionTab = 'dashboard';
           showToast('Signed out of VITS Astra HRMS.', 'info');
           global.AstraRouter.navigateTo('#/login', true);
@@ -1299,7 +1647,7 @@
 
         if (action === 'jarvis-tab') {
           ev.preventDefault();
-          jarvisActiveTab = actionEl.getAttribute('data-tab') === 'chat' ? 'chat' : 'export';
+          jarvisActiveTab = actionEl.getAttribute('data-tab') === 'export' ? 'export' : 'chat';
           jarvisDrawerOpen = true;
           renderJarvisWidget(global.AstraState.getState());
           refreshIcons();
@@ -1329,60 +1677,31 @@
         if (action === 'jarvis-ask-tier1') {
           ev.preventDefault();
           const input = document.getElementById('astra-jarvis-chat-input');
-          const out = document.getElementById('astra-jarvis-chat-output');
-          const state = global.AstraState.getState();
           const rawQ = input ? input.value : '';
-          const secret = global.AstraAiNews.handleJarvisSecretOrChoice(rawQ, state);
-          if (secret) {
-            if (String(rawQ || '').toLowerCase().includes(global.AstraAiNews.SECRET_TRIGGER)) {
-              secretNewsUnlocked = true;
-              global.AstraRouter.navigateTo('#/home');
-              renderCurrentRoute();
-            }
-            if (secret.openGames) {
-              secretGamesVisible = true;
-              homeSectionTab = 'dashboard';
-              global.AstraRouter.navigateTo('#/home');
-              renderCurrentRoute();
-            } else if (secret.showNews) {
-              secretNewsUnlocked = true;
-              homeSectionTab = 'news';
-              global.AstraRouter.navigateTo('#/home');
-              renderCurrentRoute();
-            }
-            const refreshedOut = document.getElementById('astra-jarvis-chat-output');
-            if (refreshedOut) refreshedOut.textContent = secret.text;
-            else if (out) out.textContent = secret.text;
-            return;
-          }
-          if (out) {
-            out.textContent = global.AstraAiNews.buildTier1LocalAnswer(rawQ, state);
-          }
+          if (input) input.value = '';
+          submitJarvisPrompt(rawQ);
           return;
         }
 
         if (action === 'jarvis-ask-tier2') {
           ev.preventDefault();
           const input = document.getElementById('astra-jarvis-chat-input');
-          const out = document.getElementById('astra-jarvis-chat-output');
           const prompt = String((input && input.value) || '').trim() || 'Summarize Valad Infotech HR priorities.';
-          if (out) out.textContent = 'J.A.R.V.I.S checking WebGPU & loading WebLLM on demand...';
+          pushJarvisMessage('user', prompt);
+          pushJarvisMessage('ai', 'Checking WebGPU & loading WebLLM on demand...');
+          renderJarvisWidget(global.AstraState.getState());
           try {
             const reply = await global.AstraAiNews.runTier2WebLlm(prompt, (msg) => {
-              if (out) out.textContent = `J.A.R.V.I.S: ${msg}`;
+              jarvisMessages[jarvisMessages.length - 1].text = msg;
+              renderJarvisWidget(global.AstraState.getState());
             });
-            if (out) out.textContent = `J.A.R.V.I.S (Tier 2): ${reply}`;
+            jarvisMessages[jarvisMessages.length - 1].text = reply;
           } catch (err) {
             const fallback = global.AstraAiNews.buildTier1LocalAnswer(prompt, global.AstraState.getState());
-            if (out) out.textContent = `Tier 2 unavailable (${err.message || 'WebGPU/context limit'}). ${fallback}`;
+            jarvisMessages[jarvisMessages.length - 1].text = `Tier 2 unavailable (${err.message || 'WebGPU/context limit'}). ${fallback}`;
           }
-          return;
-        }
-
-        if (action === 'close-secret-games') {
-          ev.preventDefault();
-          secretGamesVisible = false;
-          renderCurrentRoute();
+          renderJarvisWidget(global.AstraState.getState());
+          refreshIcons();
           return;
         }
 
@@ -1432,49 +1751,24 @@
         if (homeTab) homeSectionTab = homeTab;
         else if (dest === '#/home') homeSectionTab = 'dashboard';
         if (dirJump) global.AstraHrCore.setDirectorySubTab(dirJump);
-        global.AstraRouter.navigateTo(dest);
-        renderCurrentRoute();
+        if (dest === '#/news' || dest === '#/iq-games') {
+          if (global.location.hash !== dest) {
+            global.location.hash = dest;
+          } else {
+            renderCurrentRoute();
+          }
+        } else {
+          global.AstraRouter.navigateTo(dest);
+          renderCurrentRoute();
+        }
       }
     });
 
     global.addEventListener('hashchange', renderCurrentRoute);
-
-    global.addEventListener('keydown', (ev) => {
-      const target = ev.target;
-      const isTyping =
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable);
-      if (isTyping) return;
-
-      if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && String(ev.key).toLowerCase() === 'z') {
-        if (global.AstraRouter && global.AstraRouter.isHr()) {
-          ev.preventDefault();
-          const res = global.AstraState.undoSnapshot();
-          if (res.ok) {
-            showToast(`Undid: ${res.snapshot.label}`, 'info');
-            renderCurrentRoute();
-          }
-        }
-      } else if (
-        ((ev.ctrlKey || ev.metaKey) && String(ev.key).toLowerCase() === 'y') ||
-        ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && String(ev.key).toLowerCase() === 'z')
-      ) {
-        if (global.AstraRouter && global.AstraRouter.isHr()) {
-          ev.preventDefault();
-          const res = global.AstraState.redoSnapshot();
-          if (res.ok) {
-            showToast(`Redid: ${res.snapshot.label}`, 'info');
-            renderCurrentRoute();
-          }
-        }
-      }
-    });
   }
 
   async function initShell() {
+    secretUnlocked = loadSecretUnlockState();
     bindGlobalDelegatedListeners();
 
     try {
