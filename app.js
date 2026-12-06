@@ -2,16 +2,42 @@
   'use strict';
 
   const SECRET_UNLOCK_KEY = 'astra_hrms_secret_unlocked_v1';
+  const GAMES_PER_PAGE = 8;
 
   let homeSectionTab = 'dashboard'; // 'dashboard' | 'bulletin'
   let secretUnlocked = false;
   let iqCategoryFilter = 'All';
+  let iqCurrentPage = 1;
   let revealedGameIds = new Set();
   let jarvisDrawerOpen = false;
-  let jarvisActiveTab = 'chat'; // 'chat' | 'export'
+  let jarvisActiveTab = 'chat';
   let jarvisMessages = [];
   let liveClockTimer = null;
   let globalListenersBound = false;
+
+  function safeFirstLast(name) {
+    if (global.AstraHrCore && typeof global.AstraHrCore.formatFirstLastName === 'function') {
+      return global.AstraHrCore.formatFirstLastName(name);
+    }
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    return parts.slice(0, 2).join(' ') || 'Team Member';
+  }
+
+  function isHideSecretCommand(text) {
+    const t = String(text || '').trim().toLowerCase();
+    return (
+      t === 'hide' ||
+      t === 'hide it' ||
+      t.includes('hide news') ||
+      t.includes('hide game') ||
+      t.includes('hide tab') ||
+      t.includes('hide secret') ||
+      t.includes('lock news') ||
+      t.includes('lock game') ||
+      t.includes('close news') ||
+      t.includes('close game')
+    );
+  }
 
   function loadSecretUnlockState() {
     try {
@@ -145,7 +171,7 @@
       suggestions.push({
         key: 'hr_roster',
         title: 'Employee Roster & Login IDs',
-        desc: 'All Valad staff with First3.Last2 IDs, codes, departments, designations, and managers.'
+        desc: 'All Valad staff with First Last names and First3.Last2 IDs.'
       });
       suggestions.push({
         key: 'hr_attendance',
@@ -211,8 +237,8 @@
         `valad-employee-roster-${today}.csv`,
         ['Login ID', 'Employee Name', 'Employee Code', 'Department', 'Designation', 'Hierarchy Tier', 'Reporting Manager', 'DOJ', 'Status'],
         emps.map((m) => [
-          m.loginId, m.name, m.employeeCode, m.department, m.designation,
-          m.hierarchyLevel, m.reportingManager, m.doj, m.status
+          m.loginId, safeFirstLast(m.name), m.employeeCode, m.department, m.designation,
+          m.hierarchyLevel, safeFirstLast(m.reportingManager), m.doj, m.status
         ])
       );
       return 'Employee Roster & Login IDs';
@@ -224,7 +250,7 @@
         `valad-attendance-${today}.csv`,
         ['Date', 'Login ID', 'Employee Name', 'Department', 'First In', 'Clock Out', 'Status', 'Source'],
         logs.map((a) => [
-          a.date, a.loginId, a.employeeName, a.department,
+          a.date, a.loginId, safeFirstLast(a.employeeName), a.department,
           a.clockInFormatted, a.clockOutFormatted || '', a.status, a.source || 'portal'
         ])
       );
@@ -237,7 +263,7 @@
         `valad-leaves-${today}.csv`,
         ['Login ID', 'Employee Name', 'Leave Type', 'From Date', 'To Date', 'Reason', 'Status', 'Decided By'],
         leaves.map((l) => [
-          l.loginId, l.employeeName, l.leaveType, l.fromDate,
+          l.loginId, safeFirstLast(l.employeeName), l.leaveType, l.fromDate,
           l.toDate, l.reason, l.status, l.decidedBy || ''
         ])
       );
@@ -253,7 +279,7 @@
         `valad-resignations-${today}.csv`,
         ['Login ID', 'Employee Name', 'Resignation Type', 'Requested LWD', 'Reason', 'Status', 'Decided By'],
         list.map((r) => [
-          r.loginId, r.employeeName, r.resignationType, r.requestedLwd,
+          r.loginId, safeFirstLast(r.employeeName), r.resignationType, r.requestedLwd,
           r.reason, r.status, r.decidedBy || ''
         ])
       );
@@ -275,7 +301,7 @@
       downloadExcelCsv(
         `valad-expenses-${today}.csv`,
         ['Login ID', 'Employee Name', 'Category', 'Amount', 'Notes', 'Status'],
-        exps.map((x) => [x.loginId, x.employeeName, x.category, x.amount, x.notes, x.status])
+        exps.map((x) => [x.loginId, safeFirstLast(x.employeeName), x.category, x.amount, x.notes, x.status])
       );
       return 'Expense Claims & Reimbursements';
     }
@@ -363,7 +389,7 @@
             <button type="button" data-quick-prompt="Headcount" class="px-2.5 py-1 rounded-full text-[11px] font-semibold astra-btn-ghost cursor-pointer">Headcount</button>
             <button type="button" data-quick-prompt="9 AM Attendance" class="px-2.5 py-1 rounded-full text-[11px] font-semibold astra-btn-ghost cursor-pointer">Attendance</button>
             <button type="button" data-quick-prompt="Resignations" class="px-2.5 py-1 rounded-full text-[11px] font-semibold astra-btn-ghost cursor-pointer">Resignations</button>
-            <button type="button" data-quick-prompt="Leaves" class="px-2.5 py-1 rounded-full text-[11px] font-semibold astra-btn-ghost cursor-pointer">Leaves</button>
+            ${secretUnlocked ? `<button type="button" data-quick-prompt="hide it" class="px-2.5 py-1 rounded-full text-[11px] font-semibold astra-btn-ghost text-rose-600 dark:text-rose-400 cursor-pointer">Hide Tabs</button>` : ''}
           </div>
 
           <div id="astra-jarvis-chat-thread" class="space-y-2.5 p-2.5 rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] max-h-60 overflow-y-auto">
@@ -460,7 +486,7 @@
       ...(secretUnlocked
         ? [
             { hash: '#/news', icon: 'newspaper', title: 'News' },
-            { hash: '#/iq-games', icon: 'brain', title: '100 IQ Games' }
+            { hash: '#/iq-games', icon: 'gamepad-2', title: 'IQ Games' }
           ]
         : []),
       { hash: '#/directory', icon: 'users', title: 'Employee & Roster' },
@@ -489,13 +515,12 @@
       )
       .join('');
 
-    // Home -> (when unlocked via secret phrase: News & 100 IQ Games) -> Valad Bulletin
     const homeGroupItems = [
       { hash: '#/home', homeTab: 'dashboard', icon: 'layout-dashboard', label: 'Home' }
     ];
     if (secretUnlocked) {
       homeGroupItems.push({ hash: '#/news', icon: 'newspaper', label: 'News' });
-      homeGroupItems.push({ hash: '#/iq-games', icon: 'brain', label: '100 IQ Games' });
+      homeGroupItems.push({ hash: '#/iq-games', icon: 'gamepad-2', label: 'IQ Games' });
     }
     homeGroupItems.push({ hash: '#/home', homeTab: 'bulletin', icon: 'megaphone', label: 'Valad Bulletin' });
 
@@ -574,7 +599,7 @@
       .join('');
 
     if (userBoxEl) {
-      const displayName = (user.employee && user.employee.name) || user.loginId;
+      const displayName = safeFirstLast((user.employee && user.employee.name) || user.loginId);
       userBoxEl.innerHTML = `
         <div class="flex items-center gap-2.5 px-1">
           <div class="astra-avatar">${e(global.AstraHrCore.getInitials(displayName))}</div>
@@ -608,9 +633,7 @@
     }
   }
 
-  // PROPER NEWS PAGE (#/news) WITH MSN-STYLE IMAGE CARDS
-  function renderNewsPageView(state) {
-    const e = global.AstraState.escapeHtml;
+  function renderNewsPageView() {
     return `
       <div class="space-y-5">
         <div class="astra-card p-4 flex flex-wrap items-center justify-between gap-3">
@@ -623,7 +646,7 @@
               Refresh Feed
             </button>
             <button type="button" data-route="#/iq-games" class="astra-pill px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">
-              100 IQ Games →
+              IQ Games →
             </button>
           </div>
         </div>
@@ -740,13 +763,14 @@
     paintNewsCards(feed);
   }
 
-  // PROPER 100 SMALL IQ GAMES PAGE (#/iq-games)
+  // PAGINATED IQ GAMES PAGE WITH VISUAL BANNER CARDS
   function renderIqGamesPageView() {
     const e = global.AstraState.escapeHtml;
     const allGames =
       global.AstraAiNews && typeof global.AstraAiNews.build100CognitiveGames === 'function'
         ? global.AstraAiNews.build100CognitiveGames()
         : [];
+
     const categories = [
       'All',
       'Number Logic & Sequences',
@@ -755,21 +779,38 @@
       'Memory & Stroop Reflex',
       'Deductive & Truth Riddles'
     ];
+
     const filtered =
       iqCategoryFilter === 'All'
         ? allGames
         : allGames.filter((g) => g.category === iqCategoryFilter);
 
+    const totalPages = Math.max(1, Math.ceil(filtered.length / GAMES_PER_PAGE));
+    if (iqCurrentPage > totalPages) iqCurrentPage = totalPages;
+    if (iqCurrentPage < 1) iqCurrentPage = 1;
+
+    const startIdx = (iqCurrentPage - 1) * GAMES_PER_PAGE;
+    const pageGames = filtered.slice(startIdx, startIdx + GAMES_PER_PAGE);
+
+    const pageButtons = [];
+    for (let p = 1; p <= totalPages; p += 1) {
+      pageButtons.push(
+        `<button type="button" data-action="iq-page" data-page="${p}" class="w-8 h-8 rounded-xl text-xs font-bold cursor-pointer ${
+          p === iqCurrentPage ? 'bg-teal-700 text-white' : 'astra-btn-ghost'
+        }">${p}</button>`
+      );
+    }
+
     return `
       <div class="space-y-5">
         <div class="astra-card p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold">100 Small IQ-Building Games</h3>
-            <p class="text-xs astra-muted">Solved: <strong>${revealedGameIds.size}</strong> / 100 • Click any puzzle card to flip/reveal its answer.</p>
+            <h3 class="text-sm font-bold">IQ Mini-Games Arcade</h3>
+            <p class="text-xs astra-muted">Page <strong>${iqCurrentPage}</strong> of <strong>${totalPages}</strong> • Showing ${pageGames.length} of ${filtered.length} games • Revealed: <strong>${revealedGameIds.size}</strong> / 100</p>
           </div>
           <div class="flex items-center gap-2">
             <button type="button" data-action="reset-iq-progress" class="astra-btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">
-              Reset Answers
+              Reset
             </button>
             <button type="button" data-route="#/news" class="astra-pill px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">
               ← MSN News
@@ -795,24 +836,68 @@
             .join('')}
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-          ${filtered
-            .map((g) => {
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          ${pageGames
+            .map((g, idx) => {
               const shown = revealedGameIds.has(g.id);
+              const bannerImg =
+                global.AstraAiNews && typeof global.AstraAiNews.getMsnCardSvg === 'function'
+                  ? global.AstraAiNews.getMsnCardSvg(`${g.category.split(' ')[0]} #${g.id}`, idx + iqCurrentPage)
+                  : '';
               return `
-                <div data-toggle-iq-id="${g.id}" class="astra-card p-4 hover:border-teal-500 transition cursor-pointer space-y-2">
-                  <div class="flex items-center justify-between text-[10px] font-bold astra-accent-text">
-                    <span>PUZZLE #${g.id}</span>
-                    <span class="astra-muted truncate ml-2">${e(g.category)}</span>
+                <article class="astra-card overflow-hidden flex flex-col justify-between hover:border-teal-500 transition">
+                  <div>
+                    <div class="relative h-28 w-full overflow-hidden bg-slate-800">
+                      <img src="${e(bannerImg)}" alt="Game #${g.id} banner" class="w-full h-full object-cover" />
+                      <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent"></div>
+                      <div class="absolute bottom-2 left-3 right-3 flex items-center justify-between text-white">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-600">GAME #${g.id}</span>
+                        <span class="text-[10px] font-semibold text-slate-200 truncate ml-2">${e(g.category)}</span>
+                      </div>
+                    </div>
+                    <div class="p-4 space-y-2">
+                      <p class="font-bold text-xs leading-snug">${e(g.prompt)}</p>
+                      <p class="${shown ? '' : 'hidden'} text-[11px] font-bold text-emerald-700 dark:text-emerald-300 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                        Answer: ${e(g.answer)}
+                      </p>
+                    </div>
                   </div>
-                  <p class="font-semibold leading-snug">${e(g.prompt)}</p>
-                  <p class="${shown ? '' : 'hidden'} text-[11px] font-bold text-emerald-700 dark:text-emerald-300 pt-2 border-t border-black/10 dark:border-white/10">
-                    Solution: ${e(g.answer)}
-                  </p>
-                  <p class="text-[10px] astra-muted">${shown ? 'Click to hide answer' : 'Click to reveal answer'}</p>
-                </div>`;
+                  <div class="px-4 pb-4 pt-1 flex items-center justify-between">
+                    <button type="button" data-toggle-iq-id="${g.id}" class="px-3 py-1.5 rounded-xl text-[11px] font-bold text-white bg-teal-700 hover:bg-teal-600 cursor-pointer">
+                      ${shown ? 'Hide Answer' : 'Play & Reveal'}
+                    </button>
+                    <span class="text-[10px] astra-muted">${shown ? 'Solved' : 'Challenge'}</span>
+                  </div>
+                </article>`;
             })
             .join('')}
+        </div>
+
+        <!-- PAGINATION CONTROLS -->
+        <div class="astra-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            data-action="iq-page"
+            data-page="${Math.max(1, iqCurrentPage - 1)}"
+            ${iqCurrentPage <= 1 ? 'disabled' : ''}
+            class="astra-btn-ghost px-3.5 py-1.5 rounded-xl text-xs font-semibold disabled:opacity-40 cursor-pointer"
+          >
+            ← Previous Page
+          </button>
+
+          <div class="flex flex-wrap items-center gap-1 max-w-full overflow-x-auto py-0.5">
+            ${pageButtons.join('')}
+          </div>
+
+          <button
+            type="button"
+            data-action="iq-page"
+            data-page="${Math.min(totalPages, iqCurrentPage + 1)}"
+            ${iqCurrentPage >= totalPages ? 'disabled' : ''}
+            class="astra-btn-ghost px-3.5 py-1.5 rounded-xl text-xs font-semibold disabled:opacity-40 cursor-pointer"
+          >
+            Next Page →
+          </button>
         </div>
       </div>
     `;
@@ -823,7 +908,7 @@
     const user = global.AstraRouter.getCurrentUser(state);
     const today = global.AstraHrCore.todayLocalDateStr();
     const { dateLabel, dayLabel, clockText } = formatLiveClockParts();
-    const displayName = (user && user.employee && user.employee.name) || (user && user.loginId) || 'Team Member';
+    const displayName = safeFirstLast((user && user.employee && user.employee.name) || (user && user.loginId) || 'Team Member');
     const firstName = displayName.split(/\s+/)[0] || displayName;
 
     const emps = state.employees || [];
@@ -864,10 +949,10 @@
       return `
         <div class="flex items-center flex-wrap gap-1.5">
           ${visible
-            .map(
-              (a) =>
-                `<span title="${e(a.employeeName)} (${e(a.clockInFormatted || '')})" class="astra-avatar ${extraClass}">${e(global.AstraHrCore.getInitials(a.employeeName))}</span>`
-            )
+            .map((a) => {
+              const cleanAttName = safeFirstLast(a.employeeName);
+              return `<span title="${e(cleanAttName)} (${e(a.clockInFormatted || '')})" class="astra-avatar ${extraClass}">${e(global.AstraHrCore.getInitials(cleanAttName))}</span>`;
+            })
             .join('')}
           ${extra > 0 ? `<span class="text-xs font-semibold text-blue-600 dark:text-blue-400 pl-1">+${extra} More</span>` : ''}
         </div>
@@ -1130,19 +1215,20 @@
                 ${
                   leaveItems.length
                     ? leaveItems
-                        .map(
-                          (lv) => `
+                        .map((lv) => {
+                          const cleanLvName = safeFirstLast(lv.employeeName);
+                          return `
                         <div class="flex items-center justify-between gap-2 pb-2 border-b border-black/10 dark:border-white/10 last:border-0 last:pb-0">
                           <div class="flex items-center gap-2 min-w-0">
-                            <span class="astra-avatar astra-avatar-leave">${e(global.AstraHrCore.getInitials(lv.employeeName))}</span>
+                            <span class="astra-avatar astra-avatar-leave">${e(global.AstraHrCore.getInitials(cleanLvName))}</span>
                             <div class="min-w-0">
-                              <p class="font-semibold truncate">${e(lv.employeeName)}</p>
+                              <p class="font-semibold truncate">${e(cleanLvName)}</p>
                               <p class="text-[11px] astra-muted truncate">${e(lv.leaveType)} • ${e(lv.status)}</p>
                             </div>
                           </div>
                           <span class="text-[11px] astra-muted shrink-0 text-right">${e(lv.fromDate)}</span>
-                        </div>`
-                        )
+                        </div>`;
+                        })
                         .join('')
                     : `<p class="text-xs astra-muted py-2">Everyone is scheduled in — no leave requests logged yet.</p>`
                 }
@@ -1151,7 +1237,6 @@
           </div>
         </div>
 
-        <!-- VALAD BULLETIN IN FRONT END -->
         <div id="astra-home-bulletin-anchor">
           ${global.AstraAiNews.renderValadBulletinsSectionHtml(state)}
         </div>
@@ -1254,7 +1339,6 @@
     });
   }
 
-  // WORKING NAVIGATION TABS BETWEEN HOME AND VALAD BULLETIN
   function renderSubTabs(activeHash) {
     const subEl = document.getElementById('astra-subtabs');
     if (!subEl) return;
@@ -1269,7 +1353,7 @@
           `<button type="button" data-nav-tab="#/news" class="astra-subtab ${activeHash === '#/news' ? 'is-active' : ''}">News</button>`
         );
         tabs.push(
-          `<button type="button" data-nav-tab="#/iq-games" class="astra-subtab ${activeHash === '#/iq-games' ? 'is-active' : ''}">100 IQ Games</button>`
+          `<button type="button" data-nav-tab="#/iq-games" class="astra-subtab ${activeHash === '#/iq-games' ? 'is-active' : ''}">IQ Games</button>`
         );
       }
       tabs.push(
@@ -1353,7 +1437,7 @@
 
     const pageTitleMap = {
       '#/news': 'News',
-      '#/iq-games': '100 IQ Games'
+      '#/iq-games': 'IQ Games'
     };
     const routeObj = global.AstraRouter.ROUTES.find((r) => r.hash === activeHash) || { label: 'Home Dashboard' };
     if (titleEl) {
@@ -1373,7 +1457,7 @@
     if (activeHash === '#/home') {
       html = renderHomeView(state);
     } else if (activeHash === '#/news') {
-      html = renderNewsPageView(state);
+      html = renderNewsPageView();
     } else if (activeHash === '#/iq-games') {
       html = renderIqGamesPageView();
     } else if (activeHash === '#/attendance') {
@@ -1437,12 +1521,28 @@
     pushJarvisMessage('user', cleanQ);
     const lower = cleanQ.toLowerCase();
 
+    // Hide News & Games tabs when prompted
+    if (secretUnlocked && isHideSecretCommand(lower)) {
+      saveSecretUnlockState(false);
+      homeSectionTab = 'dashboard';
+      pushJarvisMessage('ai', 'Got it — I have hidden the News and IQ Games tabs.');
+      if (global.location.hash === '#/news' || global.location.hash === '#/iq-games') {
+        try {
+          global.location.hash = '#/home';
+        } catch (_) {}
+      }
+      renderCurrentRoute();
+      refreshIcons();
+      showToast('Hidden News & IQ Games tabs.', 'info');
+      return;
+    }
+
     if (lower.includes(global.AstraAiNews.SECRET_TRIGGER)) {
       saveSecretUnlockState(true);
       try {
         global.location.hash = '#/news';
       } catch (_) {}
-      showToast('Secret unlocked! Refreshing and adding News & 100 IQ Games tabs...', 'success');
+      showToast('Secret unlocked! Refreshing and adding News & IQ Games tabs...', 'success');
       global.setTimeout(() => {
         global.location.reload();
       }, 250);
@@ -1455,7 +1555,7 @@
       const extraBtns = secret.unlockedSecret
         ? `<div class="flex flex-wrap gap-1.5 pt-1">
             <button type="button" data-nav-tab="#/news" class="px-2.5 py-1 rounded-lg bg-teal-700 text-white text-[11px] font-bold cursor-pointer">Open News Page</button>
-            <button type="button" data-nav-tab="#/iq-games" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer">Open 100 IQ Games</button>
+            <button type="button" data-nav-tab="#/iq-games" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer">Open IQ Games</button>
            </div>`
         : '';
       pushJarvisMessage('ai', secret.text, extraBtns);
@@ -1556,9 +1656,9 @@
         return;
       }
 
-      const toggleIqCard = ev.target.closest('[data-toggle-iq-id]');
-      if (toggleIqCard) {
-        const gid = Number(toggleIqCard.getAttribute('data-toggle-iq-id'));
+      const toggleIqBtn = ev.target.closest('[data-toggle-iq-id]');
+      if (toggleIqBtn) {
+        const gid = Number(toggleIqBtn.getAttribute('data-toggle-iq-id'));
         if (gid) {
           if (revealedGameIds.has(gid)) revealedGameIds.delete(gid);
           else revealedGameIds.add(gid);
@@ -1583,6 +1683,14 @@
         if (action === 'iq-cat') {
           ev.preventDefault();
           iqCategoryFilter = actionEl.getAttribute('data-cat') || 'All';
+          iqCurrentPage = 1;
+          renderCurrentRoute();
+          return;
+        }
+
+        if (action === 'iq-page') {
+          ev.preventDefault();
+          iqCurrentPage = Number(actionEl.getAttribute('data-page')) || 1;
           renderCurrentRoute();
           return;
         }
@@ -1590,6 +1698,7 @@
         if (action === 'reset-iq-progress') {
           ev.preventDefault();
           revealedGameIds.clear();
+          iqCurrentPage = 1;
           renderCurrentRoute();
           return;
         }
