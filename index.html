@@ -15,6 +15,56 @@
 </head>
 <body class="min-h-screen antialiased selection:bg-teal-500/20">
 
+  <!-- ANIMATED MARITIME & INFOTECH VECTOR OBJECT LAYER (REFRACTS THROUGH GLASS PILLS) -->
+  <div id="astra-maritime-vectors" aria-hidden="true" class="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+    <div class="astra-orb astra-orb-1"></div>
+    <div class="astra-orb astra-orb-2"></div>
+    <div class="astra-orb astra-orb-3"></div>
+
+    <!-- Cruising Maritime Container / Tanker Ship 1 -->
+    <svg class="astra-vec-ship-1" viewBox="0 0 360 120" fill="none">
+      <path d="M22 76 L328 76 L296 104 L54 104 Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2.5" />
+      <rect x="78" y="48" width="44" height="28" rx="3" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="2" />
+      <rect x="128" y="42" width="48" height="34" rx="3" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="2" />
+      <rect x="182" y="50" width="42" height="26" rx="3" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" />
+      <rect x="234" y="28" width="44" height="48" rx="4" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="2.2" />
+      <line x1="256" y1="8" x2="256" y2="28" stroke="currentColor" stroke-width="2.5" />
+      <circle cx="256" cy="6" r="4" fill="currentColor" />
+      <path d="M8 112 Q56 104 104 112 T200 112 T296 112 T352 112" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+    </svg>
+
+    <!-- Cruising Maritime Patrol / Support Vessel 2 -->
+    <svg class="astra-vec-ship-2" viewBox="0 0 280 95" fill="none">
+      <path d="M20 58 L254 58 L228 80 L44 80 Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="2.2" />
+      <rect x="72" y="36" width="86" height="22" rx="3" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" />
+      <rect x="166" y="22" width="36" height="36" rx="3" fill="currentColor" fill-opacity="0.30" stroke="currentColor" stroke-width="2" />
+      <path d="M10 87 Q48 80 86 87 T162 87 T238 87" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+
+    <!-- Rotating Maritime Compass Rose & Sonar Radar -->
+    <svg class="astra-vec-compass" viewBox="0 0 320 320" fill="none">
+      <circle cx="160" cy="160" r="142" stroke="currentColor" stroke-width="2" stroke-dasharray="10 8" />
+      <circle cx="160" cy="160" r="106" stroke="currentColor" stroke-width="2.2" />
+      <circle cx="160" cy="160" r="64" stroke="currentColor" stroke-width="1.8" />
+      <polygon points="160,22 178,160 160,298 142,160" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" />
+      <polygon points="22,160 160,142 298,160 160,178" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2" />
+      <circle cx="160" cy="160" r="10" fill="currentColor" />
+    </svg>
+
+    <!-- Floating Infotech Telemetry Network & Satellite Nodes -->
+    <svg class="astra-vec-nodes" viewBox="0 0 420 220" fill="none">
+      <line x1="48" y1="154" x2="162" y2="62" stroke="currentColor" stroke-width="2.2" />
+      <line x1="162" y1="62" x2="318" y2="96" stroke="currentColor" stroke-width="2.2" />
+      <line x1="162" y1="62" x2="224" y2="176" stroke="currentColor" stroke-width="2" stroke-dasharray="6 6" />
+      <line x1="318" y1="96" x2="374" y2="38" stroke="currentColor" stroke-width="2" />
+      <circle cx="48" cy="154" r="12" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2.4" />
+      <circle cx="162" cy="62" r="16" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="2.4" />
+      <circle cx="318" cy="96" r="13" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2.4" />
+      <circle cx="224" cy="176" r="10" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="2" />
+      <circle cx="374" cy="38" r="9" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="2" />
+    </svg>
+  </div>
+
   <!-- LANDING SIGN-IN PAGE (ONLY VIEW VISIBLE BEFORE LOGIN) -->
   <section id="astra-landing-shell" class="min-h-screen flex flex-col justify-between px-4 sm:px-6 py-6">
     <div class="max-w-5xl w-full mx-auto flex items-center justify-end">
@@ -46,7 +96,7 @@
           </div>
           <div>
             <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">VITS Astra HRMS</h1>
-            <p class="text-xs astra-muted mt-1">Valad Infotech Internal Portal • Sign In Required</p>
+            <p class="text-xs astra-muted mt-1">Valad Infotech Internal Portal • MUMBAI, INDIA • Sign In Required</p>
           </div>
         </div>
 
@@ -73,7 +123,7 @@
             id="astra-menu-btn"
             type="button"
             data-action="toggle-sidebar"
-            aria-expanded="true"
+            aria-expanded="false"
             aria-label="Toggle Navigation Sidebar"
             class="astra-btn-ghost w-10 h-10 rounded-xl flex items-center justify-center shrink-0 cursor-pointer"
           >
@@ -98,13 +148,24 @@
             </div>
             <div class="min-w-0">
               <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">VITS Astra HRMS</h1>
-              <p id="astra-header-status" class="text-[11px] astra-muted truncate">Valad Infotech</p>
+              <p id="astra-header-status" class="text-[11px] astra-muted truncate">Valad Infotech • MUMBAI, INDIA</p>
             </div>
           </a>
         </div>
 
-        <!-- TOP RIGHT: CHAT WITH J.A.R.V.I.S + NOTIFICATIONS + SETTINGS + THEME + SIGN OUT -->
+        <!-- TOP RIGHT: GUIDE + CHAT WITH J.A.R.V.I.S + NOTIFICATIONS + SETTINGS + THEME + SIGN OUT -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            id="astra-guide-topbar-btn"
+            type="button"
+            data-action="open-guide"
+            title="5-Step Portal Guide"
+            class="astra-btn-ghost px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+          >
+            <i data-lucide="compass" class="w-3.5 h-3.5 astra-accent-text"></i>
+            <span class="hidden md:inline">Guide</span>
+          </button>
+
           <button
             id="astra-jarvis-topbar-btn"
             type="button"
@@ -131,7 +192,7 @@
             id="astra-settings-btn"
             type="button"
             data-route="#/settings"
-            title="HRMS Settings & Change Password"
+            title="Settings & Change Password"
             class="astra-btn-ghost w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer"
           >
             <i data-lucide="settings" class="w-4 h-4"></i>
@@ -160,19 +221,15 @@
       </div>
     </header>
 
-    <!-- DUAL-RAIL LEFT SIDEBAR + WORKSPACE BODY -->
+    <!-- LEFT SIDEBAR + WORKSPACE BODY -->
     <div class="flex flex-1 min-h-[calc(100vh-4rem)] relative">
 
-      <!-- LEFT SIDEBAR (COLLAPSIBLE DUAL RAIL) -->
+      <!-- LEFT SIDEBAR (COLLAPSED BY DEFAULT ON OPEN) -->
       <aside
         id="astra-sidebar"
-        class="astra-sidebar flex shrink-0 border-r border-black/10 dark:border-white/10 z-20 transition-all duration-200"
+        class="astra-sidebar is-collapsed flex shrink-0 border-r border-black/10 dark:border-white/10 z-20 transition-all duration-200"
       >
-        <!-- NARROW ICON RAIL -->
-        <div id="astra-icon-rail" class="astra-icon-rail w-14 py-3 flex flex-col items-center gap-2 shrink-0"></div>
-
-        <!-- EXPANDED MODULE SUB-MENU PANEL -->
-        <div id="astra-subnav-panel" class="w-56 py-3 px-2.5 overflow-y-auto flex flex-col justify-between gap-4">
+        <div id="astra-subnav-panel" class="w-60 py-3 px-2.5 overflow-y-auto flex flex-col justify-between gap-4">
           <div id="astra-nav-items" class="space-y-1"></div>
           <div id="astra-sidebar-user" class="pt-3 border-t border-black/10 dark:border-white/10 text-xs space-y-2"></div>
         </div>
@@ -195,11 +252,14 @@
     </div>
   </div>
 
-  <!-- FLOATING J.A.R.V.I.S DRAWER (REPORT EXPORTER + COPILOT) -->
+  <!-- 5-STEP INTERACTIVE IN-WEBSITE GUIDE OVERLAY -->
+  <div id="astra-guide-container"></div>
+
+  <!-- FLOATING J.A.R.V.I.S BUTTON + RIGHT-HAND CHAT & TAB PANEL -->
   <div id="astra-jarvis-container"></div>
 
   <!-- TOAST STACK -->
-  <div id="astra-toast-stack" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+  <div id="astra-toast-stack" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
   <script src="./crypto-and-state.js" defer></script>
   <script src="./router-and-rbac.js" defer></script>
