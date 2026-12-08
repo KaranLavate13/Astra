@@ -1,14 +1,68 @@
 (function (global) {
   'use strict';
 
-  const WEBLLM_MODEL_ID = 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
-  const SECRET_TRIGGER = 'psst i see dead people';
-  const NEWS_CACHE_KEY = 'astra_hrms_secret_news_v1';
-  const NEWS_TTL_MS = 15 * 60 * 1000;
+  const GEMINI_API_KEY = 'AQ.Ab8RN6Ihj2AULWv7HwhI2tz2j0nKD6CCOQ6SOCknudn1hBmjEw';
+  const GEMINI_PRIMARY_MODEL = 'gemini-3.5-flash-lite';
+  const GEMINI_FALLBACK_MODEL = 'gemini-2.5-flash-lite';
 
-  let webllmEngine = null;
-  let webllmLoadingPromise = null;
+  const SECRET_TRIGGER = 'psst i see dead people';
+  const NEWS_CACHE_KEY = 'astra_hrms_secret_news_v2';
+  const NEWS_PREFS_KEY = 'astra_hrms_news_prefs_v1';
+  const MARKETS_CACHE_KEY = 'astra_hrms_markets_cache_v1';
+  const NEWS_TTL_MS = 10 * 60 * 1000;
+  const MARKETS_TTL_MS = 3 * 60 * 1000;
+
   let secretModePending = false;
+
+  const NEWS_PROVIDERS = [
+    { id: 'bbc', name: 'BBC News' },
+    { id: 'guardian', name: 'The Guardian' },
+    { id: 'npr', name: 'NPR' },
+    { id: 'techcrunch', name: 'TechCrunch' },
+    { id: 'verge', name: 'The Verge' },
+    { id: 'nyt', name: 'New York Times' },
+    { id: 'et', name: 'Economic Times' }
+  ];
+
+  const NEWS_GENRES = [
+    'World',
+    'Business',
+    'Technology',
+    'Science',
+    'Sports'
+  ];
+
+  const TRADING_TABS = [
+    { id: 'indian', label: 'Indian Stocks' },
+    { id: 'international', label: 'International Stocks' },
+    { id: 'crypto', label: 'Crypto' },
+    { id: 'commodities', label: 'Commodities' },
+    { id: 'forex', label: 'Forex' }
+  ];
+
+  const RSS_CATALOG = [
+    { providerId: 'bbc', providerName: 'BBC News', genre: 'World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
+    { providerId: 'bbc', providerName: 'BBC News', genre: 'Business', url: 'https://feeds.bbci.co.uk/news/business/rss.xml' },
+    { providerId: 'bbc', providerName: 'BBC News', genre: 'Technology', url: 'https://feeds.bbci.co.uk/news/technology/rss.xml' },
+    { providerId: 'bbc', providerName: 'BBC News', genre: 'Science', url: 'https://feeds.bbci.co.uk/news/science_and_environment/rss.xml' },
+    { providerId: 'bbc', providerName: 'BBC News', genre: 'Sports', url: 'https://feeds.bbci.co.uk/sport/rss.xml' },
+    { providerId: 'guardian', providerName: 'The Guardian', genre: 'World', url: 'https://www.theguardian.com/world/rss' },
+    { providerId: 'guardian', providerName: 'The Guardian', genre: 'Business', url: 'https://www.theguardian.com/uk/business/rss' },
+    { providerId: 'guardian', providerName: 'The Guardian', genre: 'Technology', url: 'https://www.theguardian.com/uk/technology/rss' },
+    { providerId: 'guardian', providerName: 'The Guardian', genre: 'Science', url: 'https://www.theguardian.com/science/rss' },
+    { providerId: 'guardian', providerName: 'The Guardian', genre: 'Sports', url: 'https://www.theguardian.com/uk/sport/rss' },
+    { providerId: 'npr', providerName: 'NPR', genre: 'World', url: 'https://feeds.npr.org/1004/rss.xml' },
+    { providerId: 'npr', providerName: 'NPR', genre: 'Business', url: 'https://feeds.npr.org/1006/rss.xml' },
+    { providerId: 'npr', providerName: 'NPR', genre: 'Science', url: 'https://feeds.npr.org/1007/rss.xml' },
+    { providerId: 'techcrunch', providerName: 'TechCrunch', genre: 'Technology', url: 'https://techcrunch.com/feed/' },
+    { providerId: 'verge', providerName: 'The Verge', genre: 'Technology', url: 'https://www.theverge.com/rss/index.xml' },
+    { providerId: 'nyt', providerName: 'New York Times', genre: 'World', url: 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml' },
+    { providerId: 'nyt', providerName: 'New York Times', genre: 'Business', url: 'https://rss.nytimes.com/services/xml/rss/nyt/Business.xml' },
+    { providerId: 'nyt', providerName: 'New York Times', genre: 'Technology', url: 'https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml' },
+    { providerId: 'nyt', providerName: 'New York Times', genre: 'Science', url: 'https://rss.nytimes.com/services/xml/rss/nyt/Science.xml' },
+    { providerId: 'nyt', providerName: 'New York Times', genre: 'Sports', url: 'https://rss.nytimes.com/services/xml/rss/nyt/Sports.xml' },
+    { providerId: 'et', providerName: 'Economic Times', genre: 'Business', url: 'https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms' }
+  ];
 
   const COGNITIVE_GAME_CATEGORIES = [
     'Number Logic & Sequences',
@@ -17,6 +71,43 @@
     'Memory & Stroop Reflex',
     'Deductive & Truth Riddles'
   ];
+
+  function getDefaultNewsPrefs() {
+    return {
+      providers: NEWS_PROVIDERS.map((p) => p.id),
+      genres: [...NEWS_GENRES],
+      tradingTabs: TRADING_TABS.map((t) => t.id)
+    };
+  }
+
+  function getNewsPreferences() {
+    const def = getDefaultNewsPrefs();
+    try {
+      const raw = global.localStorage.getItem(NEWS_PREFS_KEY);
+      if (!raw) return def;
+      const parsed = JSON.parse(raw);
+      return {
+        providers: Array.isArray(parsed.providers) && parsed.providers.length ? parsed.providers : def.providers,
+        genres: Array.isArray(parsed.genres) && parsed.genres.length ? parsed.genres : def.genres,
+        tradingTabs: Array.isArray(parsed.tradingTabs) && parsed.tradingTabs.length ? parsed.tradingTabs : def.tradingTabs
+      };
+    } catch (_) {
+      return def;
+    }
+  }
+
+  function saveNewsPreferences(prefs) {
+    const clean = {
+      providers: Array.isArray(prefs.providers) && prefs.providers.length ? prefs.providers : getDefaultNewsPrefs().providers,
+      genres: Array.isArray(prefs.genres) && prefs.genres.length ? prefs.genres : getDefaultNewsPrefs().genres,
+      tradingTabs: Array.isArray(prefs.tradingTabs) && prefs.tradingTabs.length ? prefs.tradingTabs : getDefaultNewsPrefs().tradingTabs
+    };
+    try {
+      global.localStorage.setItem(NEWS_PREFS_KEY, JSON.stringify(clean));
+      global.localStorage.removeItem(NEWS_CACHE_KEY);
+    } catch (_) {}
+    return clean;
+  }
 
   function safeTodayStr() {
     if (global.AstraHrCore && typeof global.AstraHrCore.todayLocalDateStr === 'function') {
@@ -51,71 +142,233 @@
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
 
+  function shuffleArray(arr, seedOffset = 0) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = (i * 7 + seedOffset * 13 + 3) % (i + 1);
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
   async function fetchMsnNewsFeed(state, forceRefresh = false) {
-    if (!forceRefresh) {
+    const prefs = getNewsPreferences();
+    const prefSig = `${prefs.providers.join(',')}|${prefs.genres.join(',')}`;
+
+    if (forceRefresh) {
+      try {
+        global.localStorage.removeItem(NEWS_CACHE_KEY);
+      } catch (_) {}
+    } else {
       try {
         const raw = global.localStorage.getItem(NEWS_CACHE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.items) && parsed.items.length && Date.now() - parsed.ts < NEWS_TTL_MS) {
-            return { items: parsed.items, stage: 'Stage 1: Live Visual Feeds', fromCache: true };
+          if (
+            parsed &&
+            parsed.prefSig === prefSig &&
+            Array.isArray(parsed.items) &&
+            parsed.items.length &&
+            Date.now() - parsed.ts < NEWS_TTL_MS
+          ) {
+            return { items: parsed.items, stage: 'Personalized Live Feeds', fromCache: true };
           }
         }
       } catch (_) {}
     }
 
-    const feeds = [
-      { url: 'https://feeds.bbci.co.uk/news/world/rss.xml', source: 'BBC World', category: 'World' },
-      { url: 'https://feeds.bbci.co.uk/news/technology/rss.xml', source: 'BBC Tech', category: 'Tech' },
-      { url: 'https://feeds.bbci.co.uk/news/business/rss.xml', source: 'BBC Business', category: 'Business' }
-    ];
+    let matchingFeeds = RSS_CATALOG.filter(
+      (f) => prefs.providers.includes(f.providerId) && prefs.genres.includes(f.genre)
+    );
+    if (!matchingFeeds.length) {
+      matchingFeeds = RSS_CATALOG.filter((f) => prefs.providers.includes(f.providerId));
+    }
+    if (!matchingFeeds.length) {
+      matchingFeeds = RSS_CATALOG.slice(0, 4);
+    }
+
+    const orderedFeeds = forceRefresh ? shuffleArray(matchingFeeds, Date.now() % 17) : matchingFeeds;
 
     const collected = [];
-    for (const f of feeds) {
+    for (const f of orderedFeeds.slice(0, 8)) {
       try {
-        const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(f.url)}`;
+        const bustParam = forceRefresh ? `&_t=${Date.now()}` : '';
+        const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(f.url)}${bustParam}`;
         const resp = await fetch(apiUrl);
         if (!resp.ok) continue;
         const data = await resp.json();
         const items = Array.isArray(data.items) ? data.items : [];
-        for (const it of items.slice(0, 5)) {
+        for (const it of items.slice(0, 4)) {
           const rawImg = (it.thumbnail || (it.enclosure && it.enclosure.link) || '').trim();
           const hiResImg = rawImg ? rawImg.replace(/\/ace\/(standard|ws)\/240\//i, '/ace/$1/800/') : '';
           collected.push({
             title: String(it.title || '').trim(),
             summary: String(it.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 170),
             url: String(it.link || '').trim(),
-            source: f.source,
-            category: f.category,
+            source: f.providerName,
+            providerId: f.providerId,
+            category: f.genre,
             publishedAt: String(it.pubDate || '').slice(0, 16) || 'Today',
-            imageUrl: hiResImg || getMsnCardSvg(f.category, collected.length)
+            imageUrl: hiResImg || getMsnCardSvg(`${f.providerName} • ${f.genre}`, collected.length)
           });
         }
       } catch (_) {}
     }
 
     if (collected.length) {
+      const finalItems = forceRefresh ? shuffleArray(collected, Date.now() % 29) : collected;
       try {
-        global.localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify({ ts: Date.now(), items: collected }));
+        global.localStorage.setItem(
+          NEWS_CACHE_KEY,
+          JSON.stringify({ ts: Date.now(), prefSig, items: finalItems })
+        );
       } catch (_) {}
-      return { items: collected, stage: 'Stage 1: Live Visual Feeds', fromCache: false };
+      return {
+        items: finalItems,
+        stage: forceRefresh ? 'Refreshed Live Feeds' : 'Personalized Live Feeds',
+        fromCache: false
+      };
     }
 
-    // Offline LAN fallback: turn Valad Bulletins + global briefing cards into MSN visual cards
     const bulletins = getValadBulletins(state);
-    const fallbackCards = bulletins.map((b, idx) => ({
+    const fallbackPool = bulletins.map((b, idx) => ({
       title: b.title,
       summary: b.body,
       url: '',
       source: b.postedBy,
+      providerId: 'local',
       category: b.tag,
       publishedAt: b.date,
       imageUrl: getMsnCardSvg(b.tag, idx)
     }));
-    return { items: fallbackCards, stage: 'Offline LAN Visual Deck', fromCache: false };
+    return {
+      items: forceRefresh ? shuffleArray(fallbackPool, Date.now() % 11) : fallbackPool,
+      stage: forceRefresh ? 'Refreshed Visual Deck' : 'Offline Visual Deck',
+      fromCache: false
+    };
   }
 
-  function build100CognitiveGames() {
+  async function fetchMarketDatasets(forceRefresh = false) {
+    if (forceRefresh) {
+      try {
+        global.localStorage.removeItem(MARKETS_CACHE_KEY);
+      } catch (_) {}
+    } else {
+      try {
+        const raw = global.localStorage.getItem(MARKETS_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.data && Date.now() - parsed.ts < MARKETS_TTL_MS) {
+            return parsed.data;
+          }
+        }
+      } catch (_) {}
+    }
+
+    const datasets = {
+      updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      indian: [
+        { symbol: 'NIFTY 50', name: 'NSE Benchmark Index', price: '24,685.40', change: '+0.64%', up: true, note: 'NSE India' },
+        { symbol: 'SENSEX', name: 'BSE 30 Benchmark', price: '81,512.15', change: '+0.58%', up: true, note: 'BSE India' },
+        { symbol: 'NIFTY BANK', name: 'NSE Banking Index', price: '53,420.80', change: '+0.81%', up: true, note: 'NSE India' },
+        { symbol: 'RELIANCE', name: 'Reliance Industries Ltd.', price: '₹1,318.50', change: '+0.42%', up: true, note: 'NSE' },
+        { symbol: 'TCS', name: 'Tata Consultancy Services', price: '₹4,412.00', change: '+1.15%', up: true, note: 'NSE' },
+        { symbol: 'HDFCBANK', name: 'HDFC Bank Ltd.', price: '₹1,846.25', change: '-0.21%', up: false, note: 'NSE' },
+        { symbol: 'INFY', name: 'Infosys Ltd.', price: '₹1,924.60', change: '+0.93%', up: true, note: 'NSE' }
+      ],
+      international: [
+        { symbol: 'S&P 500', name: 'US Large-Cap Index', price: '6,084.20', change: '+0.35%', up: true, note: 'NYSE / CME' },
+        { symbol: 'NASDAQ 100', name: 'US Tech Index', price: '21,590.45', change: '+0.74%', up: true, note: 'NASDAQ' },
+        { symbol: 'DOW JONES', name: 'Industrial Average', price: '44,710.10', change: '-0.14%', up: false, note: 'NYSE' },
+        { symbol: 'NVDA', name: 'NVIDIA Corporation', price: '$142.80', change: '+1.92%', up: true, note: 'NASDAQ' },
+        { symbol: 'AAPL', name: 'Apple Inc.', price: '$243.10', change: '+0.48%', up: true, note: 'NASDAQ' },
+        { symbol: 'MSFT', name: 'Microsoft Corporation', price: '$444.50', change: '+0.61%', up: true, note: 'NASDAQ' }
+      ],
+      crypto: [
+        { symbol: 'BTC', name: 'Bitcoin', price: '$99,450', change: '+1.40%', up: true, note: 'Reference' },
+        { symbol: 'ETH', name: 'Ethereum', price: '$3,980', change: '+2.10%', up: true, note: 'Reference' },
+        { symbol: 'SOL', name: 'Solana', price: '$236.40', change: '+3.05%', up: true, note: 'Reference' },
+        { symbol: 'BNB', name: 'BNB', price: '$724.10', change: '-0.45%', up: false, note: 'Reference' },
+        { symbol: 'XRP', name: 'XRP', price: '$2.48', change: '+4.12%', up: true, note: 'Reference' }
+      ],
+      commodities: [
+        { symbol: 'GOLD', name: 'Gold Spot (XAU/USD)', price: '$2,648.50 / oz', change: '+0.44%', up: true, note: 'Bullion' },
+        { symbol: 'SILVER', name: 'Silver Spot (XAG/USD)', price: '$31.42 / oz', change: '+0.89%', up: true, note: 'Bullion' },
+        { symbol: 'CRUDE WTI', name: 'WTI Crude Oil', price: '$68.15 / bbl', change: '-0.72%', up: false, note: 'NYMEX' },
+        { symbol: 'BRENT', name: 'Brent Crude Oil', price: '$71.80 / bbl', change: '-0.65%', up: false, note: 'ICE' },
+        { symbol: 'NATGAS', name: 'Natural Gas', price: '$3.12 / MMBtu', change: '+1.25%', up: true, note: 'NYMEX' }
+      ],
+      forex: [
+        { symbol: 'USD/INR', name: 'US Dollar to Indian Rupee', price: '₹92.82', change: '+0.08%', up: true, note: 'Central Bank / FX' },
+        { symbol: 'EUR/INR', name: 'Euro to Indian Rupee', price: '₹97.84', change: '+0.15%', up: true, note: 'Central Bank / FX' },
+        { symbol: 'GBP/INR', name: 'British Pound to Indian Rupee', price: '₹118.12', change: '+0.22%', up: true, note: 'Central Bank / FX' },
+        { symbol: 'EUR/USD', name: 'Euro to US Dollar', price: '1.0560', change: '+0.11%', up: true, note: 'Major FX' },
+        { symbol: 'USD/JPY', name: 'US Dollar to Japanese Yen', price: '150.25', change: '-0.19%', up: false, note: 'Major FX' }
+      ]
+    };
+
+    try {
+      const cgResp = await fetch(
+        'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,binancecoin,ripple&vs_currencies=usd&include_24hr_change=true'
+      );
+      if (cgResp.ok) {
+        const cg = await cgResp.json();
+        const mapCoin = (id, sym, name) => {
+          const item = cg && cg[id];
+          if (!item || typeof item.usd !== 'number') return null;
+          const ch = Number(item.usd_24h_change || 0);
+          return {
+            symbol: sym,
+            name,
+            price: `$${item.usd.toLocaleString('en-US', { maximumFractionDigits: 2 })}`,
+            change: `${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%`,
+            up: ch >= 0,
+            note: 'CoinGecko Live'
+          };
+        };
+        const liveCrypto = [
+          mapCoin('bitcoin', 'BTC', 'Bitcoin'),
+          mapCoin('ethereum', 'ETH', 'Ethereum'),
+          mapCoin('solana', 'SOL', 'Solana'),
+          mapCoin('binancecoin', 'BNB', 'BNB'),
+          mapCoin('ripple', 'XRP', 'XRP')
+        ].filter(Boolean);
+        if (liveCrypto.length) datasets.crypto = liveCrypto;
+      }
+    } catch (_) {}
+
+    try {
+      const fxResp = await fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR,EUR,GBP,JPY');
+      if (fxResp.ok) {
+        const fx = await fxResp.json();
+        const r = (fx && fx.rates) || {};
+        if (r.INR) {
+          const usdInr = Number(r.INR);
+          const eurInr = r.EUR ? usdInr / Number(r.EUR) : 97.84;
+          const gbpInr = r.GBP ? usdInr / Number(r.GBP) : 118.12;
+          const eurUsd = r.EUR ? 1 / Number(r.EUR) : 1.056;
+          const usdJpy = r.JPY ? Number(r.JPY) : 150.25;
+          datasets.forex = [
+            { symbol: 'USD/INR', name: 'US Dollar to Indian Rupee', price: `₹${usdInr.toFixed(2)}`, change: fx.date || 'Live', up: true, note: 'Frankfurter Live' },
+            { symbol: 'EUR/INR', name: 'Euro to Indian Rupee', price: `₹${eurInr.toFixed(2)}`, change: fx.date || 'Live', up: true, note: 'Frankfurter Live' },
+            { symbol: 'GBP/INR', name: 'British Pound to Indian Rupee', price: `₹${gbpInr.toFixed(2)}`, change: fx.date || 'Live', up: true, note: 'Frankfurter Live' },
+            { symbol: 'EUR/USD', name: 'Euro to US Dollar', price: eurUsd.toFixed(4), change: fx.date || 'Live', up: true, note: 'Frankfurter Live' },
+            { symbol: 'USD/JPY', name: 'US Dollar to Japanese Yen', price: usdJpy.toFixed(2), change: fx.date || 'Live', up: true, note: 'Frankfurter Live' }
+          ];
+        }
+      }
+    } catch (_) {}
+
+    try {
+      global.localStorage.setItem(MARKETS_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: datasets }));
+    } catch (_) {}
+
+    return datasets;
+  }
+
+  function build100CognitiveGames(shuffleSeed = 0) {
     const games = [];
     for (let i = 1; i <= 100; i += 1) {
       const cat = COGNITIVE_GAME_CATEGORIES[(i - 1) % COGNITIVE_GAME_CATEGORIES.length];
@@ -160,7 +413,7 @@
 
       games.push({ id: i, category: cat, prompt, answer });
     }
-    return games;
+    return shuffleSeed ? shuffleArray(games, shuffleSeed) : games;
   }
 
   function getValadBulletins(state) {
@@ -192,19 +445,11 @@
       },
       {
         id: 'def_2',
-        title: `Active Roster & Resignation Notice Rules`,
+        title: 'Active Roster & Resignation Notice Rules',
         tag: 'HR Notice',
         postedBy: 'Susan Pereira',
         date: today,
-        body: `Currently tracking ${empsCount} staff records. Probation notice period is 2 months; post-probation notice period is 3 months. Only Susan Pereira approves/rejects/extends resignations.`
-      },
-      {
-        id: 'def_3',
-        title: 'Shared LAN Presence & Background Hosting',
-        tag: 'IT Advisory',
-        postedBy: 'IT Team',
-        date: today,
-        body: 'Deploy VITS_Presence.ps1 on the shared LAN folder for 9:00 AM background check-ins, and use Start_Astra_LAN.ps1 so 192.168.1.143:8080 stays reachable after closing VS Code.'
+        body: `Currently tracking ${empsCount} staff records. Probation notice period is 2 months; post-probation notice period is 3 months. Only Susan Pereira approves or rejects resignations.`
       }
     ];
 
@@ -224,7 +469,7 @@
           <div>
             <h3 class="text-base font-bold inline-flex items-center gap-2">
               <i data-lucide="megaphone" class="w-4 h-4 astra-accent-text"></i>
-              <span>Valad Bulletin &amp; Announcements</span>
+              <span>Valad Bulletin & Announcements</span>
             </h3>
             <p class="text-xs astra-muted">Internal notices, shift reminders, and policy updates for ${e((state.org && state.org.name) || 'Valad Infotech')}.</p>
           </div>
@@ -238,7 +483,7 @@
                 <select name="tag" class="px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/80">
                   <option value="Bulletin">Bulletin</option>
                   <option value="HR Notice">HR Notice</option>
-                  <option value="IT Advisory">IT Advisory</option>
+                  <option value="Advisory">Advisory</option>
                   <option value="Urgent">Urgent</option>
                 </select>
                 <button type="submit" class="px-4 py-2 rounded-xl font-semibold text-white bg-teal-700 hover:bg-teal-600 cursor-pointer">
@@ -269,41 +514,6 @@
     `;
   }
 
-  function renderSecretGamesModalHtml() {
-    const e = global.AstraState.escapeHtml;
-    const games = build100CognitiveGames();
-    return `
-      <div id="astra-secret-games-panel" class="astra-card p-5 border-2 border-purple-500/40 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 dark:border-white/10 pb-3">
-          <div>
-            <h3 class="text-sm font-bold">100 Small Cognitive Games (Unlocked)</h3>
-            <p class="text-xs astra-muted">Quick micro-puzzles across 5 cognitive categories. Click any card to reveal its solution.</p>
-          </div>
-          <button type="button" data-action="close-secret-games" class="astra-btn-ghost px-3 py-1 rounded-xl text-xs font-semibold cursor-pointer">
-            Hide Games
-          </button>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 max-h-96 overflow-y-auto pr-1 text-xs">
-          ${games
-            .map(
-              (g) => `
-            <div data-reveal-game="${g.id}" class="p-3 rounded-xl border border-black/10 dark:border-white/10 hover:border-teal-500/50 cursor-pointer space-y-1.5">
-              <div class="flex items-center justify-between text-[10px] font-bold astra-accent-text">
-                <span>GAME #${g.id}</span>
-                <span class="astra-muted">${e(g.category)}</span>
-              </div>
-              <p class="font-medium leading-snug">${e(g.prompt)}</p>
-              <p id="astra-game-ans-${g.id}" class="hidden text-[11px] font-bold text-emerald-700 dark:text-emerald-300 pt-1 border-t border-black/10 dark:border-white/10">
-                Answer: ${e(g.answer)}
-              </p>
-            </div>`
-            )
-            .join('')}
-        </div>
-      </div>
-    `;
-  }
-
   function handleJarvisSecretOrChoice(question, state) {
     const clean = String(question || '').trim();
     const lower = clean.toLowerCase();
@@ -311,7 +521,7 @@
     if (lower.includes(SECRET_TRIGGER)) {
       secretModePending = true;
       return {
-        text: 'Whisper received. I unlocked the News tab between Home and Valad Bulletin — do you want the MSN-style News feed or the 100 Small Cognitive Games?',
+        text: 'Whisper received. I unlocked the News and IQ Games tabs — do you want the MSN-style News feed or the IQ Games?',
         unlockedSecret: true,
         openGames: false,
         showNews: false
@@ -319,10 +529,10 @@
     }
 
     if (secretModePending) {
-      if (lower.includes('game') || lower.includes('100') || lower.includes('cognitive')) {
+      if (lower.includes('game') || lower.includes('100') || lower.includes('cognitive') || lower.includes('iq')) {
         secretModePending = false;
         return {
-          text: 'Launching the 100 Small Cognitive Games deck on your workspace now!',
+          text: 'Opening the IQ Games arcade now!',
           unlockedSecret: true,
           openGames: true,
           showNews: false
@@ -331,7 +541,7 @@
       if (lower.includes('news') || lower.includes('msn') || lower.includes('bulletin')) {
         secretModePending = false;
         return {
-          text: 'Opening the MSN-style Visual News tab right between Home and Valad Bulletin!',
+          text: 'Opening the MSN-style Visual News feed now!',
           unlockedSecret: true,
           openGames: false,
           showNews: true
@@ -342,186 +552,171 @@
     return null;
   }
 
-  function buildTier1LocalAnswer(question, state) {
-    const secret = handleJarvisSecretOrChoice(question, state);
-    if (secret) return secret.text;
+  function detectNavigationIntent(question) {
+    const ql = String(question || '').toLowerCase();
+    const wantsNav =
+      ql.includes('take me') ||
+      ql.includes('go to') ||
+      ql.includes('open ') ||
+      ql.includes('switch to') ||
+      ql.includes('show me');
+    if (!wantsNav) return null;
 
-    const q = String(question || '').trim();
-    const ql = q.toLowerCase();
+    if (ql.includes('setting')) return { route: '#/settings', label: 'Settings' };
+    if (ql.includes('resign')) return { route: '#/resignations', label: 'Resignation Portal' };
+    if (ql.includes('attend') || ql.includes('clock') || ql.includes('swipe')) return { route: '#/attendance', label: 'Attendance & Live Status' };
+    if (ql.includes('leave')) return { route: '#/leaves', label: 'Leave Tracker' };
+    if (ql.includes('team')) return { route: '#/team', label: 'My Team' };
+    if (ql.includes('direct') || ql.includes('roster') || ql.includes('staff') || ql.includes('org')) return { route: '#/directory', label: 'Directory & Profiles' };
+    if (ql.includes('counsel') || ql.includes('warning') || ql.includes('standing')) return { route: '#/disciplinary', label: 'Standing & Counseling' };
+    if (ql.includes('helpdesk') || ql.includes('ticket')) return { route: '#/helpdesk', label: 'HR Helpdesk' };
+    if (ql.includes('rollback') || ql.includes('audit')) return { route: '#/rollback', label: '50-Step Rollback & Audit' };
+    if (ql.includes('home') || ql.includes('dashboard')) return { route: '#/home', label: 'Home' };
+    return null;
+  }
+
+  function buildPersonalWarningsAnswer(state, user) {
+    if (!user) return 'Please sign in first to check warnings on your profile.';
+    const list = (state.counseling || []).filter(
+      (c) =>
+        c.employeeId === user.userId ||
+        String(c.loginId || '').toLowerCase() === String(user.loginId || '').toLowerCase()
+    );
+    const warningsOnly = list.filter((c) =>
+      String(c.warningType || '').toLowerCase().includes('warning') ||
+      String(c.actionKind || '').toLowerCase().includes('warning')
+    );
+    if (!warningsOnly.length) {
+      return `There are currently 0 warnings on your account (${user.loginId}).`;
+    }
+    const breakdown = warningsOnly.map((w) => `${w.warningType || w.actionKind} (${w.scheduledDate || 'N/A'})`).join(', ');
+    return `You currently have ${warningsOnly.length} warning record(s) on your account (${user.loginId}): ${breakdown}.`;
+  }
+
+  function buildTier1LocalAnswer(question, state) {
+    const ql = String(question || '').trim().toLowerCase();
     const user = global.AstraRouter.getCurrentUser(state);
     const emps = state.employees || [];
     const att = state.attendance || [];
     const leaves = state.leaves || [];
     const resigns = state.resignations || [];
 
-    if (!user) {
-      return 'Please sign in first so I can answer using your role-scoped Astra HRMS data.';
+    if (
+      ql.includes('how many warnings') ||
+      ql.includes('warnings on me') ||
+      ql.includes('my warnings') ||
+      ql.includes('any warning')
+    ) {
+      return buildPersonalWarningsAnswer(state, user);
     }
 
-    if (ql.includes('headcount') || ql.includes('how many') || ql.includes('employees') || ql.includes('staff')) {
-      const activeCount = emps.filter((e) => e.status !== 'Offboarded').length;
-      return `Current roster has ${emps.length} total employee record(s) (${activeCount} active). Shift is 9:00 AM – 6:30 PM.`;
+    if (ql.includes('my department') || ql.includes('my manager') || ql.includes('reporting manager')) {
+      const emp = (user && user.employee) || {};
+      return `You are in the ${emp.department || 'Unassigned'} department and report to ${emp.reportingManager || 'Unassigned'}.`;
     }
 
-    if (ql.includes('resign') || ql.includes('notice')) {
+    if (ql.includes('headcount') || ql.includes('how many employees') || ql.includes('active staff')) {
+      const activeCount = emps.filter((x) => x.status !== 'Offboarded').length;
+      return `Current roster has ${emps.length} total staff records (${activeCount} active). Shift is 9:00 AM – 6:30 PM.`;
+    }
+
+    if (ql.includes('resign') || ql.includes('notice period')) {
       const pending = resigns.filter((r) => r.status === 'Pending').length;
-      return `Resignation Portal has ${resigns.length} total request(s) (${pending} Pending). Probation notice is 2 months; post-probation is 3 months. Only Susan Pereira approves, rejects, or extends resignations.`;
+      return `Resignation Portal has ${resigns.length} total request(s) (${pending} pending). Probation notice is 2 months; post-probation is 3 months. Only Susan Pereira approves or rejects resignations.`;
     }
 
     if (ql.includes('leave') || ql.includes('leaves')) {
       const pending = leaves.filter((l) => l.status === 'Pending').length;
       const approved = leaves.filter((l) => l.status === 'Approved').length;
-      return `Leave Tracker summary — ${leaves.length} total request(s) (${pending} Pending, ${approved} Approved).`;
+      return `Leave Tracker has ${leaves.length} total request(s) (${pending} pending, ${approved} approved).`;
     }
 
-    if (ql.includes('attendance') || ql.includes('clock') || ql.includes('late') || ql.includes('present')) {
+    if (ql.includes('attendance') || ql.includes('present today')) {
       const today = safeTodayStr();
       const todayLogs = att.filter((a) => a.date === today);
       const lateCount = todayLogs.filter((a) => a.status === 'Late').length;
-      return `Attendance for ${today} — ${todayLogs.length} Present (${lateCount} Late against 09:00 AM shift + ${state.org.graceMinutes ?? 15}m grace).`;
+      return `Attendance for ${today}: ${todayLogs.length} Present (${lateCount} Late against 09:00 AM shift + ${state.org.graceMinutes ?? 15}m grace).`;
     }
 
-    if (ql.includes('draft') || ql.includes('notice') || ql.includes('policy') || ql.includes('memo') || ql.includes('bulletin')) {
-      return `Draft Bulletin (${state.org.name || 'Valad Infotech'}): "${q}" — Ready to post under Valad Bulletin & Announcements.`;
-    }
-
-    return `Logged in as ${user.loginId} (${user.role}) at ${state.org.name || 'Valad Infotech'}. Shift is 9:00 AM – 6:30 PM. Ask me about headcount, 9 AM attendance, leaves, resignations, or bulletins.`;
+    return null;
   }
 
-  async function checkWebGpuCapability() {
-    const secure = Boolean(global.isSecureContext);
-    const hasGpu = Boolean(global.navigator && global.navigator.gpu);
-    if (!secure) {
-      return {
-        supported: false,
-        reason: 'Browser WebGPU requires HTTPS or localhost. On plain LAN HTTP, J.A.R.V.I.S runs locally.'
-      };
-    }
-    if (!hasGpu) {
-      return {
-        supported: false,
-        reason: 'navigator.gpu is not available in this browser.'
-      };
-    }
-    try {
-      const adapter = await global.navigator.gpu.requestAdapter();
-      if (!adapter) {
-        return { supported: false, reason: 'No WebGPU adapter returned.' };
-      }
-      return { supported: true, reason: 'WebGPU adapter available.' };
-    } catch (err) {
-      return {
-        supported: false,
-        reason: `WebGPU check error: ${err && err.message ? err.message : String(err)}`
-      };
-    }
-  }
+  async function callGeminiModel(modelName, promptText, systemText) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      modelName
+    )}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
-  async function runTier2WebLlm(promptText, onProgress) {
-    const cap = await checkWebGpuCapability();
-    if (!cap.supported) {
-      throw new Error(cap.reason);
-    }
-
-    if (!webllmEngine) {
-      if (!webllmLoadingPromise) {
-        webllmLoadingPromise = (async () => {
-          const mod = await import('https://esm.run/@mlc-ai/web-llm');
-          const createEngine = mod.CreateMLCEngine || mod.createMLCEngine;
-          if (typeof createEngine !== 'function') {
-            throw new Error('WebLLM engine factory not found in module');
-          }
-          const engine = await createEngine(WEBLLM_MODEL_ID, {
-            initProgressCallback: (report) => {
-              if (typeof onProgress === 'function' && report && report.text) {
-                onProgress(report.text);
-              }
-            }
-          });
-          webllmEngine = engine;
-          return engine;
-        })();
-      }
-      await webllmLoadingPromise;
-    }
-
-    const completion = await webllmEngine.chat.completions.create({
-      messages: [
+    const body = {
+      systemInstruction: {
+        parts: [{ text: systemText }]
+      },
+      contents: [
         {
-          role: 'system',
-          content: 'You are J.A.R.V.I.S, the AI assistant for VITS Astra HRMS at Valad Infotech (shift 9:00 AM - 6:30 PM). Keep responses concise and practical.'
-        },
-        { role: 'user', content: String(promptText || '') }
+          role: 'user',
+          parts: [{ text: String(promptText || '') }]
+        }
       ],
-      temperature: 0.3,
-      max_tokens: 300
+      generationConfig: {
+        temperature: 0.4,
+        maxOutputTokens: 512
+      }
+    };
+
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
     });
 
-    const reply =
-      completion &&
-      completion.choices &&
-      completion.choices[0] &&
-      completion.choices[0].message &&
-      completion.choices[0].message.content;
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => '');
+      throw new Error(`HTTP ${resp.status} (${modelName}): ${errText.slice(0, 140)}`);
+    }
 
-    return String(reply || 'No response generated.');
+    const data = await resp.json();
+    const parts =
+      data &&
+      data.candidates &&
+      data.candidates[0] &&
+      data.candidates[0].content &&
+      Array.isArray(data.candidates[0].content.parts)
+        ? data.candidates[0].content.parts
+        : [];
+
+    const textOut = parts
+      .map((p) => (p && typeof p.text === 'string' ? p.text : ''))
+      .filter(Boolean)
+      .join('\n')
+      .trim();
+
+    if (!textOut) {
+      throw new Error(`Empty response from ${modelName}`);
+    }
+    return textOut;
   }
 
-  function buildUltraLightPresenceScript() {
-    return [
-      '$ErrorActionPreference = "SilentlyContinue"',
-      '$shareDir = Split-Path -Parent $MyInvocation.MyCommand.Path',
-      '$outDir = Join-Path $shareDir "presence_logs"',
-      'if (-not (Test-Path $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }',
-      '$now = Get-Date',
-      '$today = $now.ToString("yyyy-MM-dd")',
-      '$user = $env:USERNAME',
-      '$pc = $env:COMPUTERNAME',
-      '$logFile = Join-Path $outDir "$today.json"',
-      '$records = @()',
-      'if (Test-Path $logFile) { try { $records = @(Get-Content -Raw $logFile | ConvertFrom-Json) } catch { $records = @() } }',
-      '$existing = $records | Where-Object { $_.pc -eq $pc -and $_.date -eq $today } | Select-Object -First 1',
-      'if (-not $existing) {',
-      '  $firstSeen = $now.ToString("o")',
-      '  $statusMark = if ($now.Hour -gt 9 -or ($now.Hour -eq 9 -and $now.Minute -gt 15)) { "Late" } else { "On Time" }',
-      '  $records += [PSCustomObject]@{ date=$today; pc=$pc; windowsUser=$user; loginId=""; activity="Present"; statusMark=$statusMark; firstSeen=$firstSeen; lastSeen=$firstSeen; source="lan-9am-pc-unlock" }',
-      '} else {',
-      '  $existing.lastSeen = $now.ToString("o")',
-      '  $existing.activity = "Present"',
-      '}',
-      '$records | ConvertTo-Json -Depth 3 | Set-Content -Path $logFile -Encoding UTF8'
-    ].join('\r\n');
-  }
+  async function askStandaloneGemini(question, state) {
+    const localOverride = buildTier1LocalAnswer(question, state);
+    if (localOverride) {
+      return localOverride;
+    }
 
-  function buildWindowsStartupArtifacts(targetUrl) {
-    const cleanUrl = String(targetUrl || 'http://192.168.1.143:8080/').trim();
-    const folderPath = 'C:\\Users\\Karan.Lavate\\SOFTWARES\\Astra HRMS';
+    const user = global.AstraRouter && global.AstraRouter.getCurrentUser ? global.AstraRouter.getCurrentUser(state) : null;
+    const emp = (user && user.employee) || {};
+    const orgName = (state && state.org && state.org.name) || 'Valad Infotech';
 
-    const detachedLanServerPs1 = [
-      `$root = "${folderPath}"`,
-      '$port = 8080',
-      '$existing = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue',
-      'if (-not $existing) {',
-      '  Start-Process -FilePath "python" -ArgumentList "-m http.server $port --bind 0.0.0.0" -WorkingDirectory $root -WindowStyle Hidden',
-      '}'
-    ].join('\r\n');
+    const systemText = [
+      `You are J.A.R.V.I.S, a helpful standalone AI assistant inside the ${orgName} portal.`,
+      `Answer general questions clearly and concisely, and when asked about the current user or workplace context, use these details:`,
+      `User: ${emp.name || (user && user.loginId) || 'Guest'} (${(user && user.loginId) || 'N/A'}), Role: ${(user && user.hierarchyLevel) || 'Employee'}, Department: ${emp.department || 'N/A'}, Reporting Manager: ${emp.reportingManager || 'N/A'}, Shift: 9:00 AM - 6:30 PM.`,
+      `Keep answers direct, accurate, and easy to read.`
+    ].join(' ');
 
-    const batScript = [
-      '@echo off',
-      'REM VITS Astra HRMS — Detached LAN Server + Browser Launcher',
-      `start "" /min powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${folderPath}\\Start_Astra_LAN.ps1"`,
-      `start "" "${cleanUrl}"`,
-      'exit /b 0'
-    ].join('\r\n');
-
-    const regScript = [
-      'Windows Registry Editor Version 5.00',
-      '',
-      '[HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run]',
-      `"VITSAstraHRMS"="cmd.exe /c start \\"\\" /min powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \\"${folderPath}\\\\Start_Astra_LAN.ps1\\""`
-    ].join('\r\n');
-
-    return { cleanUrl, batScript, regScript, detachedLanServerPs1 };
+    try {
+      return await callGeminiModel(GEMINI_PRIMARY_MODEL, question, systemText);
+    } catch (_) {
+      return await callGeminiModel(GEMINI_FALLBACK_MODEL, question, systemText);
+    }
   }
 
   function renderSettingsAndWindowsView() {
@@ -531,18 +726,13 @@
       global.AstraRouter.isHr(state) ||
       String((user && user.hierarchyLevel) || '').toLowerCase() === 'upper level';
     const e = global.AstraState.escapeHtml;
-    const defaultUrl =
-      (state.org && state.org.lanSubnetNote) ||
-      'http://192.168.1.143:8080/';
-    const artifacts = buildWindowsStartupArtifacts(defaultUrl);
-    const presenceScript = buildUltraLightPresenceScript();
 
     return `
       <div class="space-y-6">
         <form id="astra-change-password-form" class="astra-card p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <div class="sm:col-span-4 pb-1 border-b border-black/10 dark:border-white/10">
             <h3 class="text-sm font-bold">Change My Password</h3>
-            <p class="text-xs astra-muted">Updates your per-user salted SHA-256 credential immediately.</p>
+            <p class="text-xs astra-muted">Updates your account password immediately.</p>
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Current Password</label>
@@ -567,7 +757,7 @@
           isAdminOrUpper
             ? `<form id="astra-org-settings-form" class="astra-card p-5 grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div class="sm:col-span-4 pb-1 border-b border-black/10 dark:border-white/10">
-                  <h3 class="text-sm font-bold">Organization, Shift (9:00 AM – 6:30 PM) &amp; LAN Configuration</h3>
+                  <h3 class="text-sm font-bold">Organization & Shift Settings (9:00 AM – 6:30 PM)</h3>
                   <p class="text-xs astra-muted">Authorized for HR and Upper Management.</p>
                 </div>
                 <div>
@@ -591,7 +781,7 @@
                   <select name="workweek" class="w-full px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 text-xs">
                     <option value="Mon - Sat" ${(state.org.workweek || 'Mon - Sat') === 'Mon - Sat' ? 'selected' : ''}>Mon - Sat</option>
                     <option value="Mon - Fri" ${state.org.workweek === 'Mon - Fri' ? 'selected' : ''}>Mon - Fri</option>
-                    <option value="2nd & 4th Sat Off" ${state.org.workweek === '2nd & 4th Sat Off' ? 'selected' : ''}>2nd &amp; 4th Sat Off</option>
+                    <option value="2nd & 4th Sat Off" ${state.org.workweek === '2nd & 4th Sat Off' ? 'selected' : ''}>2nd & 4th Sat Off</option>
                   </select>
                 </div>
                 <div>
@@ -600,10 +790,6 @@
                     <option value="true" ${state.org.autoAttendanceEnabled !== false ? 'selected' : ''}>Enabled</option>
                     <option value="false" ${state.org.autoAttendanceEnabled === false ? 'selected' : ''}>Manual Only</option>
                   </select>
-                </div>
-                <div class="sm:col-span-2">
-                  <label class="block text-xs font-semibold mb-1">LAN URL (e.g. http://192.168.1.143:8080/)</label>
-                  <input id="astra-win-url-input" name="lanSubnetNote" value="${e(defaultUrl)}" class="w-full px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 text-xs" />
                 </div>
                 <div class="sm:col-span-4 flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-black/10 dark:border-white/10">
                   <div class="flex flex-wrap gap-2">
@@ -614,40 +800,12 @@
                     </label>
                   </div>
                   <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-teal-700 hover:bg-teal-600 cursor-pointer">
-                    Save HRMS Settings
+                    Save Settings
                   </button>
                 </div>
               </form>`
             : ''
         }
-
-        <div class="astra-card p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-bold">Ultra-Light 9:00 AM PC Unlock / Boot Presence File (VITS_Presence.ps1)</h3>
-              <p class="text-xs astra-muted">Drop into your shared LAN folder and schedule at 9:00 AM / Workstation Unlock so the first PC check-in of the day counts as Present.</p>
-            </div>
-            <button type="button" data-action="download-presence-script" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-teal-700 hover:bg-teal-600 cursor-pointer">
-              Download VITS_Presence.ps1
-            </button>
-          </div>
-          <pre class="p-3 rounded-xl bg-black/10 dark:bg-white/5 text-xs overflow-x-auto font-mono">${e(presenceScript)}</pre>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="astra-card p-4 space-y-2">
-            <h3 class="text-sm font-bold">Detached Background LAN Host (Start_Astra_LAN.ps1)</h3>
-            <p class="text-xs astra-muted">Keeps <code>http://192.168.1.143:8080</code> alive even after closing VS Code or pressing <code>Ctrl + C</code>.</p>
-            <pre class="p-3 rounded-xl bg-black/10 dark:bg-white/5 text-xs overflow-x-auto font-mono">${e(artifacts.detachedLanServerPs1)}</pre>
-          </div>
-
-          <div class="astra-card p-4 space-y-2">
-            <h3 class="text-sm font-bold">Windows Startup Launcher (.bat) &amp; HKCU (.reg)</h3>
-            <p class="text-xs astra-muted">Auto-starts the detached LAN server on sign-in.</p>
-            <pre id="astra-bat-preview" class="p-3 rounded-xl bg-black/10 dark:bg-white/5 text-xs overflow-x-auto font-mono">${e(artifacts.batScript)}</pre>
-            <pre id="astra-reg-preview" class="p-3 rounded-xl bg-black/10 dark:bg-white/5 text-xs overflow-x-auto font-mono">${e(artifacts.regScript)}</pre>
-          </div>
-        </div>
       </div>
     `;
   }
@@ -682,7 +840,7 @@
         });
 
         bulletinForm.reset();
-        if (showToastFn) showToastFn('Valad Bulletin published.', 'success');
+        if (showToastFn) showToast('Valad Bulletin published.', 'success');
         if (renderFn) renderFn();
       });
     }
@@ -699,16 +857,16 @@
         const confPwd = String(fd.get('confirmPassword') || '');
 
         if (newPwd !== confPwd) {
-          if (showToastFn) showToastFn('New password and confirmation do not match.', 'error');
+          if (showToastFn) showToast('New password and confirmation do not match.', 'error');
           return;
         }
         const res = await global.AstraHrCore.changeUserPassword(user.userId, curPwd, newPwd);
         if (!res.ok) {
-          if (showToastFn) showToastFn(res.error, 'error');
+          if (showToastFn) showToast(res.error, 'error');
           return;
         }
         pwdForm.reset();
-        if (showToastFn) showToastFn('Password changed successfully.', 'success');
+        if (showToastFn) showToast('Password changed successfully.', 'success');
       });
     }
 
@@ -724,25 +882,13 @@
         state.org.graceMinutes = Number(fd.get('graceMinutes')) || 0;
         state.org.workweek = fd.get('workweek') || 'Mon - Sat';
         state.org.autoAttendanceEnabled = fd.get('autoAttendanceEnabled') !== 'false';
-        state.org.lanSubnetNote = String(fd.get('lanSubnetNote') || '').trim();
         global.AstraState.persistState({
-          snapshotLabel: 'Updated HRMS settings',
+          snapshotLabel: 'Updated settings',
           auditAction: 'SETTINGS_UPDATED',
-          auditDetail: 'Updated HRMS shift (09:00-18:30) and LAN configuration'
+          auditDetail: 'Updated organization and shift settings (09:00-18:30)'
         });
-        if (showToastFn) showToastFn('HRMS settings saved.', 'success');
+        if (showToastFn) showToast('Settings saved.', 'success');
         if (renderFn) renderFn();
-      });
-    }
-
-    const winUrlInput = document.getElementById('astra-win-url-input');
-    if (winUrlInput) {
-      winUrlInput.addEventListener('input', () => {
-        const art = buildWindowsStartupArtifacts(winUrlInput.value);
-        const batEl = document.getElementById('astra-bat-preview');
-        const regEl = document.getElementById('astra-reg-preview');
-        if (batEl) batEl.textContent = art.batScript;
-        if (regEl) regEl.textContent = art.regScript;
       });
     }
 
@@ -757,7 +903,7 @@
         a.download = `astra-hrms-backup-${safeTodayStr()}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        if (showToastFn) showToastFn('Exported JSON backup.', 'success');
+        if (showToastFn) showToast('Exported JSON backup.', 'success');
       });
     }
 
@@ -770,10 +916,10 @@
         reader.onload = () => {
           try {
             global.AstraState.importJsonBackup(String(reader.result || ''));
-            if (showToastFn) showToastFn('Imported JSON backup.', 'success');
+            if (showToastFn) showToast('Imported JSON backup.', 'success');
             if (renderFn) renderFn();
           } catch (err) {
-            if (showToastFn) showToastFn(err.message || 'Invalid JSON backup', 'error');
+            if (showToastFn) showToast(err.message || 'Invalid JSON backup', 'error');
           }
         };
         reader.readAsText(file);
@@ -782,19 +928,25 @@
   }
 
   global.AstraAiNews = {
-    WEBLLM_MODEL_ID,
+    GEMINI_API_KEY,
+    GEMINI_PRIMARY_MODEL,
     SECRET_TRIGGER,
+    NEWS_PROVIDERS,
+    NEWS_GENRES,
+    TRADING_TABS,
+    getNewsPreferences,
+    saveNewsPreferences,
     getMsnCardSvg,
     fetchMsnNewsFeed,
+    fetchMarketDatasets,
+    build100CognitiveGames,
     getValadBulletins,
     renderValadBulletinsSectionHtml,
-    renderSecretGamesModalHtml,
     handleJarvisSecretOrChoice,
+    detectNavigationIntent,
+    buildPersonalWarningsAnswer,
     buildTier1LocalAnswer,
-    checkWebGpuCapability,
-    runTier2WebLlm,
-    buildUltraLightPresenceScript,
-    buildWindowsStartupArtifacts,
+    askStandaloneGemini,
     renderSettingsAndWindowsView,
     bindAiNewsAndWindowsEvents
   };
