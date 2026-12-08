@@ -13,6 +13,7 @@
   const MARKETS_TTL_MS = 3 * 60 * 1000;
 
   let secretModePending = false;
+  let pendingJarvisExcelPlan = null;
 
   const NEWS_PROVIDERS = [
     { id: 'bbc', name: 'BBC News' },
@@ -441,7 +442,7 @@
         tag: 'Shift Policy',
         postedBy: 'HR & Operations',
         date: today,
-        body: 'Standard office hours are 9:00 AM to 6:30 PM. First daily PC unlock/boot around 9:00 AM or first portal sign-in locks your Present mark.'
+        body: 'Standard office hours are Monday–Friday (Saturday & Sunday Week Off), 9:00 AM to 6:30 PM, tracked automatically by the LAN agent.'
       },
       {
         id: 'def_2',
@@ -449,7 +450,7 @@
         tag: 'HR Notice',
         postedBy: 'Susan Pereira',
         date: today,
-        body: `Currently tracking ${empsCount} staff records. Probation notice period is 2 months; post-probation notice period is 3 months. Only Susan Pereira approves or rejects resignations.`
+        body: `Currently tracking ${empsCount} staff records. Leave types: Planned Leaves, Sick Leaves, Compensatory Off, and Work From Home. Only Susan Pereira approves or rejects resignations.`
       }
     ];
 
@@ -510,6 +511,175 @@
             )
             .join('')}
         </div>
+      </div>
+    `;
+  }
+
+  // --- J.A.R.V.I.S. EXCEL / CSV AUTO-UPDATER FOR SUSAN ---
+  function parseExcelOrCsvFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          if (global.XLSX && typeof global.XLSX.read === 'function') {
+            const wb = global.XLSX.read(reader.result, { type: 'array' });
+            const firstSheet = wb.SheetNames && wb.SheetNames[0];
+            if (!firstSheet) return resolve([]);
+            const rows = global.XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: '' });
+            return resolve(rows);
+          }
+          const text = new TextDecoder().decode(reader.result);
+          const parsed = global.AstraHrCore && global.AstraHrCore.parseDelimitedRoster
+            ? global.AstraHrCore.parseDelimitedRoster(text)
+            : { rows: [] };
+          return resolve(parsed.rows || []);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.onerror = () => reject(reader.error || new Error('Failed to read file'));
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function normKey(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
+  function pickField(row, keys) {
+    const entries = Object.entries(row || {});
+    for (const k of keys) {
+      const target = normKey(k);
+      for (const [col, val] of entries) {
+        if (normKey(col) === target && String(val ?? '').trim() !== '') {
+          return String(val).trim();
+        }
+      }
+    }
+    return '';
+  }
+
+  function buildJarvisExcelUpdatePlan(rows, fileName, state) {
+    const s = state || global.AstraState.getState();
+    const cleanNameFn = (global.AstraHrCore && global.AstraHrCore.cleanPersonName) || ((x) => String(x || '').trim());
+    const normPhaseFn = (global.AstraHrCore && global.AstraHrCore.normalizePhase) || ((x) => String(x || 'Employee'));
+    const emps = s.employees || [];
+    const changes = [];
+    let matchedRows = 0;
+
+    for (const row of rows || []) {
+      const loginId = pickField(row, ['Login ID', 'LoginId', 'login_id', 'ID']);
+      const code = pickField(row, ['Employee Code', 'Code', 'emp_code']);
+      const rawName = cleanNameFn(pickField(row, ['Employee Name', 'Name', 'Full Name']));
+      const emp = emps.find((x) =>
+        (loginId && String(x.loginId || '').toLowerCase() === loginId.toLowerCase()) ||
+        (code && String(x.employeeCode || '').toLowerCase() === code.toLowerCase()) ||
+        (rawName && cleanNameFn(x.name).toLowerCase() === rawName.toLowerCase())
+      );
+      if (!emp) continue;
+      matchedRows += 1;
+
+      const isSusan = cleanNameFn(emp.name).toLowerCase().includes('susan') || String(emp.loginId || '').toLowerCase() === 'sus.pe';
+      const fieldMap = [
+        { key: 'reportingManager', label: 'Reporting Manager', next: isSusan ? 'Rahul Pandit' : cleanNameFn(pickField(row, ['Reporting Manager', 'Manager', 'Mgr'])) },
+        { key: 'department', label: 'Department', next: isSusan ? 'HR' : pickField(row, ['Department', 'Dept']) },
+        { key: 'designation', label: 'Designation', next: pickField(row, ['Designation', 'Role', 'Title']) },
+        { key: 'hierarchyLevel', label: 'Hierarchy Tier', next: pickField(row, ['Hierarchy Tier', 'Hierarchy Level', 'Tier', 'Level']) },
+        { key: 'phase', label: 'Phase', next: pickField(row, ['Phase']) ? normPhaseFn(pickField(row, ['Phase'])) : '' },
+        { key: 'status', label: 'Status', next: pickField(row, ['Status']) }
+      ];
+
+      for (const f of fieldMap) {
+        if (!f.next) continue;
+        if (f.key === 'department' && !isSusan && f.next.toLowerCase() === 'hr') f.next = 'Admin';
+        const prev = String(emp[f.key] || '').trim();
+        if (prev.toLowerCase() !== f.next.toLowerCase()) {
+          changes.push({
+            employeeId: emp.id,
+            loginId: emp.loginId,
+            employeeName: cleanNameFn(emp.name),
+            field: f.key,
+            label: f.label,
+            from: prev || '(Blank)',
+            to: f.next
+          });
+        }
+      }
+    }
+
+    return { fileName, totalRows: (rows || []).length, matchedRows, changes };
+  }
+
+  function applyJarvisExcelUpdatePlan(plan) {
+    if (!plan) return { ok: false, error: 'No Excel update plan to apply.' };
+    const state = global.AstraState.getState();
+    const emps = state.employees || [];
+    let applied = 0;
+
+    for (const ch of plan.changes || []) {
+      const emp = emps.find((x) => x.id === ch.employeeId);
+      if (!emp) continue;
+      emp[ch.field] = ch.to;
+      if (ch.field === 'hierarchyLevel') {
+        const acc = (state.accounts || []).find((a) => a.id === emp.id);
+        if (acc) acc.hierarchyLevel = ch.to;
+      }
+      applied += 1;
+    }
+
+    if (global.AstraHrCore && typeof global.AstraHrCore.reconcileRosterState === 'function') {
+      global.AstraHrCore.reconcileRosterState(state);
+    }
+
+    global.AstraState.persistState({
+      snapshotLabel: `J.A.R.V.I.S applied ${applied} Excel change(s) from ${plan.fileName}`,
+      auditAction: 'JARVIS_EXCEL_UPDATE',
+      auditDetail: `Applied ${applied} field update(s) from ${plan.fileName}`
+    });
+
+    pendingJarvisExcelPlan = null;
+    return { ok: true, applied };
+  }
+
+  function renderJarvisExcelUpdaterHtml(state) {
+    const s = state || global.AstraState.getState();
+    const isSusan = Boolean(global.AstraRouter && global.AstraRouter.isSusan && global.AstraRouter.isSusan(s));
+    if (!isSusan) return '';
+    const e = global.AstraState.escapeHtml;
+
+    const previewHtml = pendingJarvisExcelPlan
+      ? `<div class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 space-y-2 text-xs">
+          <p class="font-bold">Preview: ${e(pendingJarvisExcelPlan.fileName)} (${pendingJarvisExcelPlan.changes.length} change(s) across ${pendingJarvisExcelPlan.matchedRows} matched staff)</p>
+          ${
+            pendingJarvisExcelPlan.changes.length
+              ? `<div class="max-h-36 overflow-y-auto space-y-1">
+                  ${pendingJarvisExcelPlan.changes.slice(0, 25).map((c) => `
+                    <div class="flex items-center justify-between gap-2 text-[11px] py-0.5 border-b border-black/10 dark:border-white/10">
+                      <span class="truncate"><b>${e(c.employeeName)}</b> • ${e(c.label)}</span>
+                      <span class="font-mono shrink-0">${e(c.from)} → <b>${e(c.to)}</b></span>
+                    </div>
+                  `).join('')}
+                </div>`
+              : `<p class="text-[11px] astra-muted">No field differences detected against current roster.</p>`
+          }
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" data-jarvis-excel-action="cancel" class="astra-btn-ghost px-3 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Cancel</button>
+            <button type="button" data-jarvis-excel-action="apply" class="px-3 py-1 rounded-lg text-[11px] font-bold text-white bg-teal-700 hover:bg-teal-600 cursor-pointer">Save Changes</button>
+          </div>
+        </div>`
+      : '';
+
+    return `
+      <div class="p-3 rounded-2xl border border-black/10 dark:border-white/10 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold">J.A.R.V.I.S Excel Auto-Updater (Susan)</span>
+          <label class="astra-btn-ghost px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">
+            Upload Excel/CSV
+            <input id="astra-jarvis-excel-input" type="file" accept=".xlsx,.xls,.csv,.txt" class="hidden" />
+          </label>
+        </div>
+        <p class="text-[11px] astra-muted">Upload an edited report/roster sheet (e.g., changed Reporting Managers or Departments) and let J.A.R.V.I.S update the website.</p>
+        ${previewHtml}
       </div>
     `;
   }
@@ -617,7 +787,7 @@
 
     if (ql.includes('headcount') || ql.includes('how many employees') || ql.includes('active staff')) {
       const activeCount = emps.filter((x) => x.status !== 'Offboarded').length;
-      return `Current roster has ${emps.length} total staff records (${activeCount} active). Shift is 9:00 AM – 6:30 PM.`;
+      return `Current roster has ${emps.length} total staff records (${activeCount} active). Shift is Monday–Friday (Sat & Sun Week Off), 9:00 AM – 6:30 PM.`;
     }
 
     if (ql.includes('resign') || ql.includes('notice period')) {
@@ -628,7 +798,7 @@
     if (ql.includes('leave') || ql.includes('leaves')) {
       const pending = leaves.filter((l) => l.status === 'Pending').length;
       const approved = leaves.filter((l) => l.status === 'Approved').length;
-      return `Leave Tracker has ${leaves.length} total request(s) (${pending} pending, ${approved} approved).`;
+      return `Leave Tracker has ${leaves.length} total request(s) (${pending} pending, ${approved} approved) across Planned Leaves, Sick Leaves, Compensatory Off, and Work From Home.`;
     }
 
     if (ql.includes('attendance') || ql.includes('present today')) {
@@ -708,7 +878,7 @@
     const systemText = [
       `You are J.A.R.V.I.S, a helpful standalone AI assistant inside the ${orgName} portal.`,
       `Answer general questions clearly and concisely, and when asked about the current user or workplace context, use these details:`,
-      `User: ${emp.name || (user && user.loginId) || 'Guest'} (${(user && user.loginId) || 'N/A'}), Role: ${(user && user.hierarchyLevel) || 'Employee'}, Department: ${emp.department || 'N/A'}, Reporting Manager: ${emp.reportingManager || 'N/A'}, Shift: 9:00 AM - 6:30 PM.`,
+      `User: ${emp.name || (user && user.loginId) || 'Guest'} (${(user && user.loginId) || 'N/A'}), Role: ${(user && user.hierarchyLevel) || 'Employee'}, Department: ${emp.department || 'N/A'}, Reporting Manager: ${emp.reportingManager || 'N/A'}, Workweek: Mon-Fri (Sat & Sun Week Off), Shift: 9:00 AM - 6:30 PM.`,
       `Keep answers direct, accurate, and easy to read.`
     ].join(' ');
 
@@ -779,16 +949,16 @@
                 <div>
                   <label class="block text-xs font-semibold mb-1">Workweek Schedule</label>
                   <select name="workweek" class="w-full px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 text-xs">
-                    <option value="Mon - Sat" ${(state.org.workweek || 'Mon - Sat') === 'Mon - Sat' ? 'selected' : ''}>Mon - Sat</option>
-                    <option value="Mon - Fri" ${state.org.workweek === 'Mon - Fri' ? 'selected' : ''}>Mon - Fri</option>
+                    <option value="Mon - Fri" ${(state.org.workweek || 'Mon - Fri') === 'Mon - Fri' ? 'selected' : ''}>Mon - Fri (Sat & Sun Off)</option>
+                    <option value="Mon - Sat" ${state.org.workweek === 'Mon - Sat' ? 'selected' : ''}>Mon - Sat</option>
                     <option value="2nd & 4th Sat Off" ${state.org.workweek === '2nd & 4th Sat Off' ? 'selected' : ''}>2nd & 4th Sat Off</option>
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold mb-1">Auto 9:00 AM / Login Present</label>
+                  <label class="block text-xs font-semibold mb-1">Auto LAN Presence Sync</label>
                   <select name="autoAttendanceEnabled" class="w-full px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 text-xs">
                     <option value="true" ${state.org.autoAttendanceEnabled !== false ? 'selected' : ''}>Enabled</option>
-                    <option value="false" ${state.org.autoAttendanceEnabled === false ? 'selected' : ''}>Manual Only</option>
+                    <option value="false" ${state.org.autoAttendanceEnabled === false ? 'selected' : ''}>Paused</option>
                   </select>
                 </div>
                 <div class="sm:col-span-4 flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-black/10 dark:border-white/10">
@@ -811,6 +981,38 @@
   }
 
   function bindAiNewsAndWindowsEvents(renderFn, showToastFn) {
+    const excelInput = document.getElementById('astra-jarvis-excel-input');
+    if (excelInput) {
+      excelInput.addEventListener('change', async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        try {
+          const rows = await parseExcelOrCsvFile(file);
+          pendingJarvisExcelPlan = buildJarvisExcelUpdatePlan(rows, file.name);
+          if (showToastFn) showToastFn(`Parsed ${file.name}: ${pendingJarvisExcelPlan.changes.length} update(s) found.`, 'info');
+        } catch (err) {
+          if (showToastFn) showToastFn(err.message || 'Could not read Excel file.', 'error');
+        }
+        ev.target.value = '';
+        if (renderFn) renderFn();
+      });
+    }
+
+    document.querySelectorAll('[data-jarvis-excel-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const act = btn.getAttribute('data-jarvis-excel-action');
+        if (act === 'cancel') {
+          pendingJarvisExcelPlan = null;
+          if (showToastFn) showToastFn('Cancelled Excel update preview.', 'info');
+          if (renderFn) renderFn();
+        } else if (act === 'apply') {
+          const res = applyJarvisExcelUpdatePlan(pendingJarvisExcelPlan);
+          if (showToastFn) showToastFn(res.ok ? `Applied ${res.applied} Excel update(s) to HRMS.` : res.error, res.ok ? 'success' : 'error');
+          if (renderFn) renderFn();
+        }
+      });
+    });
+
     const bulletinForm = document.getElementById('astra-bulletin-form');
     if (bulletinForm) {
       bulletinForm.addEventListener('submit', (ev) => {
@@ -840,7 +1042,7 @@
         });
 
         bulletinForm.reset();
-        if (showToastFn) showToast('Valad Bulletin published.', 'success');
+        if (showToastFn) showToastFn('Valad Bulletin published.', 'success');
         if (renderFn) renderFn();
       });
     }
@@ -857,16 +1059,16 @@
         const confPwd = String(fd.get('confirmPassword') || '');
 
         if (newPwd !== confPwd) {
-          if (showToastFn) showToast('New password and confirmation do not match.', 'error');
+          if (showToastFn) showToastFn('New password and confirmation do not match.', 'error');
           return;
         }
         const res = await global.AstraHrCore.changeUserPassword(user.userId, curPwd, newPwd);
         if (!res.ok) {
-          if (showToastFn) showToast(res.error, 'error');
+          if (showToastFn) showToastFn(res.error, 'error');
           return;
         }
         pwdForm.reset();
-        if (showToastFn) showToast('Password changed successfully.', 'success');
+        if (showToastFn) showToastFn('Password changed successfully.', 'success');
       });
     }
 
@@ -880,14 +1082,14 @@
         state.org.defaultShiftStart = fd.get('defaultShiftStart') || '09:00';
         state.org.defaultShiftEnd = fd.get('defaultShiftEnd') || '18:30';
         state.org.graceMinutes = Number(fd.get('graceMinutes')) || 0;
-        state.org.workweek = fd.get('workweek') || 'Mon - Sat';
+        state.org.workweek = fd.get('workweek') || 'Mon - Fri';
         state.org.autoAttendanceEnabled = fd.get('autoAttendanceEnabled') !== 'false';
         global.AstraState.persistState({
           snapshotLabel: 'Updated settings',
           auditAction: 'SETTINGS_UPDATED',
           auditDetail: 'Updated organization and shift settings (09:00-18:30)'
         });
-        if (showToastFn) showToast('Settings saved.', 'success');
+        if (showToastFn) showToastFn('Settings saved.', 'success');
         if (renderFn) renderFn();
       });
     }
@@ -903,7 +1105,7 @@
         a.download = `astra-hrms-backup-${safeTodayStr()}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        if (showToastFn) showToast('Exported JSON backup.', 'success');
+        if (showToastFn) showToastFn('Exported JSON backup.', 'success');
       });
     }
 
@@ -916,10 +1118,10 @@
         reader.onload = () => {
           try {
             global.AstraState.importJsonBackup(String(reader.result || ''));
-            if (showToastFn) showToast('Imported JSON backup.', 'success');
+            if (showToastFn) showToastFn('Imported JSON backup.', 'success');
             if (renderFn) renderFn();
           } catch (err) {
-            if (showToastFn) showToast(err.message || 'Invalid JSON backup', 'error');
+            if (showToastFn) showToastFn(err.message || 'Invalid JSON backup', 'error');
           }
         };
         reader.readAsText(file);
@@ -942,6 +1144,10 @@
     build100CognitiveGames,
     getValadBulletins,
     renderValadBulletinsSectionHtml,
+    parseExcelOrCsvFile,
+    buildJarvisExcelUpdatePlan,
+    applyJarvisExcelUpdatePlan,
+    renderJarvisExcelUpdaterHtml,
     handleJarvisSecretOrChoice,
     detectNavigationIntent,
     buildPersonalWarningsAnswer,
