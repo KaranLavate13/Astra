@@ -1,312 +1,578 @@
-/* VITS Astra HRMS — Light/Dark Polka-Dot + Liquid UI + Dual-Rail Shell */
-
 :root,
 [data-theme="light"] {
-  --astra-bg: #f4f7fb;
-  --astra-dot: rgba(15, 118, 110, 0.16);
-  --astra-text: #0f172a;
-  --astra-muted: #526071;
-  --astra-border: rgba(15, 23, 42, 0.10);
-  --astra-border-strong: rgba(15, 23, 42, 0.16);
-  --astra-accent: #0f766e;
-  --astra-accent-2: #2563eb;
-  --astra-accent-soft: rgba(15, 118, 110, 0.11);
-
-  /* Liquid UI (85% transparency / 5px blur) & Popups (60% transparency / 7px blur) */
-  --astra-liquid-bg: rgba(255, 255, 255, 0.15);
-  --astra-popup-bg: rgba(255, 255, 255, 0.40);
-  --astra-card-bg: rgba(255, 255, 255, 0.78);
-  --astra-overlay-bg: rgba(255, 255, 255, 0.90);
-  --astra-sidebar-bg: rgba(255, 255, 255, 0.82);
-  --astra-rail-bg: linear-gradient(180deg, #0f766e 0%, #1d4ed8 100%);
-  --astra-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
-  --astra-shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.04);
+  --bg-canvas: #e5eaef;
+  --bg-glass: rgba(255, 255, 255, 0.24);
+  --bg-glass-strong: rgba(255, 255, 255, 0.36);
+  --bg-glass-subtle: rgba(255, 255, 255, 0.18);
+  --bg-hover: rgba(255, 255, 255, 0.34);
+  --bg-active: rgba(255, 255, 255, 0.42);
+  --text-main: #091322;
+  --text-muted: #1e293b;
+  --border-glass: rgba(15, 23, 42, 0.24);
+  --border-glass-highlight: rgba(255, 255, 255, 0.94);
+  --vector-ship: #0f766e;
+  --vector-compass: #0369a1;
+  --vector-nodes: #1d4ed8;
+  --accent: #0b5e57;
+  --accent-soft: rgba(13, 148, 136, 0.20);
+  --active-tab-color: #b45309;
+  --active-tab-bg: linear-gradient(
+    180deg,
+    rgba(255, 251, 235, 0.68) 0%,
+    rgba(251, 191, 36, 0.26) 55%,
+    rgba(245, 158, 11, 0.20) 100%
+  );
+  --active-tab-border: rgba(217, 119, 6, 0.72);
+  --active-tab-glow:
+    0 0 16px rgba(245, 158, 11, 0.42),
+    0 10px 22px rgba(180, 83, 9, 0.18),
+    inset 0 2px 2px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 3px rgba(180, 83, 9, 0.24);
+  --shadow-glass:
+    0 16px 38px rgba(15, 23, 42, 0.14),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.92),
+    inset 0 -1.5px 2px rgba(15, 23, 42, 0.14);
+  --shadow-3d-pill:
+    0 10px 22px rgba(15, 23, 42, 0.16),
+    0 2px 6px rgba(15, 118, 110, 0.14),
+    inset 0 2px 2px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 3px rgba(15, 23, 42, 0.20),
+    inset 1.5px 0 1.5px rgba(255, 255, 255, 0.78),
+    inset -1.5px 0 1.5px rgba(15, 23, 42, 0.12);
 }
 
 [data-theme="dark"] {
-  --astra-bg: #0b1220;
-  --astra-dot: rgba(45, 212, 191, 0.14);
-  --astra-text: #f1f5f9;
-  --astra-muted: #94a3b8;
-  --astra-border: rgba(255, 255, 255, 0.10);
-  --astra-border-strong: rgba(255, 255, 255, 0.18);
-  --astra-accent: #2dd4bf;
-  --astra-accent-2: #60a5fa;
-  --astra-accent-soft: rgba(45, 212, 191, 0.14);
-
-  --astra-liquid-bg: rgba(15, 23, 42, 0.15);
-  --astra-popup-bg: rgba(15, 23, 42, 0.40);
-  --astra-card-bg: rgba(15, 23, 42, 0.72);
-  --astra-overlay-bg: rgba(15, 23, 42, 0.92);
-  --astra-sidebar-bg: rgba(15, 23, 42, 0.84);
-  --astra-rail-bg: linear-gradient(180deg, #115e59 0%, #1e3a8a 100%);
-  --astra-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  --astra-shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.25);
+  --bg-canvas: #040507;
+  --bg-glass: rgba(18, 24, 34, 0.26);
+  --bg-glass-strong: rgba(22, 30, 44, 0.40);
+  --bg-glass-subtle: rgba(255, 255, 255, 0.06);
+  --bg-hover: rgba(255, 255, 255, 0.14);
+  --bg-active: rgba(45, 212, 191, 0.20);
+  --text-main: #f8fafc;
+  --text-muted: #cbd5e1;
+  --border-glass: rgba(255, 255, 255, 0.22);
+  --border-glass-highlight: rgba(255, 255, 255, 0.44);
+  --vector-ship: #2dd4bf;
+  --vector-compass: #38bdf8;
+  --vector-nodes: #60a5fa;
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.20);
+  --active-tab-color: #fbbf24;
+  --active-tab-bg: linear-gradient(
+    180deg,
+    rgba(251, 191, 36, 0.34) 0%,
+    rgba(245, 158, 11, 0.14) 55%,
+    rgba(120, 53, 15, 0.28) 100%
+  );
+  --active-tab-border: rgba(251, 191, 36, 0.78);
+  --active-tab-glow:
+    0 0 18px rgba(251, 191, 36, 0.45),
+    0 12px 26px rgba(0, 0, 0, 0.65),
+    inset 0 2px 2px rgba(254, 243, 199, 0.45),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.65);
+  --shadow-glass:
+    0 20px 44px rgba(0, 0, 0, 0.72),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.26),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.55);
+  --shadow-3d-pill:
+    0 12px 26px rgba(0, 0, 0, 0.60),
+    0 2px 8px rgba(45, 212, 191, 0.18),
+    inset 0 2px 2px rgba(255, 255, 255, 0.42),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.65),
+    inset 1.5px 0 1.5px rgba(255, 255, 255, 0.22),
+    inset -1.5px 0 1.5px rgba(0, 0, 0, 0.35);
 }
 
-* {
-  box-sizing: border-box;
+@keyframes astraCruiseRight {
+  0% {
+    transform: translate3d(-420px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(42vw, -10px, 0);
+  }
+  100% {
+    transform: translate3d(108vw, 0px, 0);
+  }
+}
+
+@keyframes astraCruiseLeft {
+  0% {
+    transform: translate3d(108vw, 0px, 0) scaleX(-1);
+  }
+  50% {
+    transform: translate3d(38vw, 8px, 0) scaleX(-1);
+  }
+  100% {
+    transform: translate3d(-360px, 0px, 0) scaleX(-1);
+  }
+}
+
+@keyframes astraCompassSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.05);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes astraNodeFloat {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(-36px, 24px, 0);
+  }
+}
+
+@keyframes astraOrbDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(45px, -30px, 0) scale(1.12);
+  }
 }
 
 html,
 body {
-  margin: 0;
-  padding: 0;
   min-height: 100vh;
-  background-color: var(--astra-bg);
-  background-image: radial-gradient(var(--astra-dot) 1.35px, transparent 1.35px);
-  background-size: 22px 22px;
-  color: var(--astra-text);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  position: relative;
+  background-color: var(--bg-canvas);
+  color: var(--text-main);
+  overflow-x: hidden;
+}
+
+/* Vivid Maritime & Infotech Objects Behind Glass (Distorts & Blurs Through Pills) */
+.astra-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(8px);
+  animation: astraOrbDrift 14s ease-in-out infinite;
+}
+
+.astra-orb-1 {
+  top: 6%;
+  left: 14%;
+  width: 260px;
+  height: 260px;
+  background: radial-gradient(circle, rgba(13, 148, 136, 0.34) 0%, transparent 70%);
+}
+
+.astra-orb-2 {
+  top: 42%;
+  right: 12%;
+  width: 340px;
+  height: 340px;
+  background: radial-gradient(circle, rgba(2, 132, 199, 0.32) 0%, transparent 70%);
+  animation-delay: -5s;
+}
+
+.astra-orb-3 {
+  bottom: 8%;
+  left: 34%;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.28) 0%, transparent 70%);
+  animation-delay: -9s;
+}
+
+.astra-vec-ship-1 {
+  position: absolute;
+  top: 16%;
+  left: 0;
+  width: 360px;
+  height: 120px;
+  color: var(--vector-ship);
+  opacity: 0.72;
+  animation: astraCruiseRight 34s linear infinite;
+}
+
+.astra-vec-ship-2 {
+  position: absolute;
+  bottom: 14%;
+  left: 0;
+  width: 280px;
+  height: 95px;
+  color: var(--vector-compass);
+  opacity: 0.65;
+  animation: astraCruiseLeft 40s linear infinite;
+}
+
+.astra-vec-compass {
+  position: absolute;
+  right: 6%;
+  top: 12%;
+  width: 310px;
+  height: 310px;
+  color: var(--vector-compass);
+  opacity: 0.58;
+  animation: astraCompassSpin 48s linear infinite;
+}
+
+.astra-vec-nodes {
+  position: absolute;
+  left: 18%;
+  top: 48%;
+  width: 420px;
+  height: 220px;
+  color: var(--vector-nodes);
+  opacity: 0.62;
+  animation: astraNodeFloat 16s ease-in-out infinite;
+}
+
+#astra-landing-shell,
+#astra-app-shell,
+#astra-guide-container,
+#astra-jarvis-container,
+#astra-toast-stack {
+  position: relative;
+  z-index: 1;
+}
+
+main .max-w-7xl::before {
+  content: "VALAD INFOTECH • MUMBAI, INDIA • 19.126°N / 72.931°E";
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  opacity: 0.85;
+  margin-bottom: 0.25rem;
+}
+
+/* Top Bar Liquid Glass */
+header,
+[data-theme="dark"] header {
+  background: var(--bg-glass) !important;
+  backdrop-filter: blur(14px) saturate(195%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(195%) !important;
+  border-bottom: 1px solid var(--border-glass) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16), inset 0 1px 0 var(--border-glass-highlight) !important;
 }
 
 .astra-muted {
-  color: var(--astra-muted);
+  color: var(--text-muted) !important;
 }
 
 .astra-accent-text {
-  color: var(--astra-accent);
+  color: var(--accent) !important;
 }
 
-.astra-liquid-surface {
-  background: var(--astra-liquid-bg);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  border: 1px solid var(--astra-border);
-  box-shadow: var(--astra-shadow);
+/* Frosted Liquid Glass Cards & Containers (High Transparency + Optical Blur) */
+.astra-liquid-surface,
+.astra-card,
+.astra-popup-surface,
+.astra-overlay-surface,
+[data-theme="dark"] .astra-card,
+[data-theme="dark"] .astra-liquid-surface,
+[data-theme="dark"] .astra-popup-surface,
+[data-theme="dark"] .astra-overlay-surface {
+  background: var(--bg-glass) !important;
+  backdrop-filter: blur(12px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(190%) !important;
+  border: 1.25px solid var(--border-glass) !important;
+  box-shadow: var(--shadow-glass) !important;
+  border-radius: 24px !important;
+  color: var(--text-main) !important;
 }
 
-.astra-popup-surface {
-  background: var(--astra-popup-bg);
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
-  border: 1px solid var(--astra-border);
-  box-shadow: var(--astra-shadow-sm);
+.astra-popup-surface,
+.astra-overlay-surface,
+[data-theme="dark"] .astra-popup-surface,
+[data-theme="dark"] .astra-overlay-surface {
+  background: var(--bg-glass-strong) !important;
+  backdrop-filter: blur(16px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(200%) !important;
 }
 
-.astra-card {
-  background: var(--astra-card-bg);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1px solid var(--astra-border);
-  border-radius: 18px;
-  box-shadow: var(--astra-shadow-sm);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.astra-card:hover {
-  border-color: var(--astra-border-strong);
-}
-
-.astra-overlay-surface {
-  background: var(--astra-overlay-bg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--astra-border-strong);
-  box-shadow: var(--astra-shadow);
-}
-
-.astra-pill {
-  background: var(--astra-accent-soft);
-  color: var(--astra-accent);
-  border: 1px solid rgba(15, 118, 110, 0.22);
-}
-
+/* True 3D Liquid Glass Pills (Translucent + Refracted Blur + Curved Bevel Rim) */
 .astra-btn-ghost {
-  background: var(--astra-card-bg);
-  color: var(--astra-text);
-  border: 1px solid var(--astra-border);
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.10) 55%,
+    rgba(15, 23, 42, 0.06) 100%
+  ) !important;
+  backdrop-filter: blur(14px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(210%) !important;
+  border: 1.25px solid var(--border-glass) !important;
+  border-radius: 9999px !important;
+  box-shadow: var(--shadow-3d-pill) !important;
+  color: var(--text-main) !important;
+  transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+[data-theme="dark"] .astra-btn-ghost {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.04) 55%,
+    rgba(0, 0, 0, 0.22) 100%
+  ) !important;
 }
 
 .astra-btn-ghost:hover {
-  border-color: var(--astra-accent);
-  background: var(--astra-accent-soft);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.46) 0%,
+    rgba(255, 255, 255, 0.18) 100%
+  ) !important;
+  border-color: var(--border-glass-highlight) !important;
+  transform: translateY(-1px);
 }
 
-/* Dual-Rail Left Sidebar */
-.astra-sidebar {
-  background: var(--astra-sidebar-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+[data-theme="dark"] .astra-btn-ghost:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(45, 212, 191, 0.12) 100%
+  ) !important;
 }
 
-.astra-icon-rail {
-  background: var(--astra-rail-bg);
-  color: rgba(255, 255, 255, 0.85);
+.astra-btn-ghost:active {
+  transform: translateY(0px) scale(0.985);
 }
 
-.astra-rail-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(255, 255, 255, 0.82);
-  transition: background-color 0.15s ease, color 0.15s ease;
-  cursor: pointer;
+/* 3D Translucent Liquid Glass Accent Pills */
+.astra-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 184, 166, 0.24) 0%,
+    rgba(255, 255, 255, 0.12) 55%,
+    rgba(15, 118, 110, 0.16) 100%
+  ) !important;
+  color: var(--accent) !important;
+  border: 1.25px solid var(--border-glass) !important;
+  border-radius: 9999px !important;
+  box-shadow: var(--shadow-3d-pill) !important;
+  backdrop-filter: blur(14px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(210%) !important;
 }
 
-.astra-rail-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+[data-theme="dark"] .astra-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(45, 212, 191, 0.24) 0%,
+    rgba(45, 212, 191, 0.06) 55%,
+    rgba(0, 0, 0, 0.24) 100%
+  ) !important;
 }
 
-.astra-rail-btn.is-active {
-  background: rgba(255, 255, 255, 0.95);
-  color: #0f766e;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+/* Left Sidebar & Menu Tabs */
+.astra-sidebar,
+[data-theme="dark"] .astra-sidebar {
+  width: 15.5rem;
+  background: var(--bg-glass) !important;
+  backdrop-filter: blur(14px) saturate(195%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(195%) !important;
+  border-right: 1px solid var(--border-glass) !important;
+  box-shadow: var(--shadow-glass) !important;
 }
 
-.astra-sidebar.is-collapsed #astra-subnav-panel {
-  display: none;
+.astra-sidebar.is-collapsed {
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-right-width: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .astra-nav-group-label {
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--astra-muted);
-  padding: 8px 10px 4px;
+  color: var(--text-muted);
+  padding: 0.65rem 0.65rem 0.25rem;
 }
 
 .astra-nav-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 10px;
-  border-radius: 11px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--astra-text);
-  text-decoration: none;
+  padding: 0.52rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-main);
+  background: transparent;
   border: 1px solid transparent;
-  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-  cursor: pointer;
+  transition: all 0.16s ease;
 }
 
 .astra-nav-item:hover {
-  background: var(--astra-accent-soft);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.32) 0%,
+    rgba(255, 255, 255, 0.10) 100%
+  );
+  border-color: var(--border-glass);
+  box-shadow: var(--shadow-3d-pill);
+}
+
+[data-theme="dark"] .astra-nav-item:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
 }
 
 .astra-nav-item[aria-current="page"] {
-  background: var(--astra-accent-soft);
-  color: var(--astra-accent);
-  font-weight: 700;
-  border-color: rgba(15, 118, 110, 0.25);
+  background: var(--active-tab-bg);
+  color: var(--active-tab-color);
+  border-color: var(--active-tab-border);
+  box-shadow: var(--active-tab-glow);
 }
 
-/* Sub-tabs (Main | Actions | Activity) */
+/* 3D Translucent Liquid Glass Sub-Tabs */
 .astra-subtab {
-  padding: 6px 12px;
+  padding: 0.44rem 0.95rem;
+  border-radius: 9999px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--astra-muted);
-  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.30) 0%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: blur(14px) saturate(205%);
+  -webkit-backdrop-filter: blur(14px) saturate(205%);
+  border: 1.25px solid var(--border-glass);
+  box-shadow: var(--shadow-3d-pill);
   cursor: pointer;
-  transition: color 0.14s ease, border-color 0.14s ease;
+  transition: all 0.16s ease;
+}
+
+[data-theme="dark"] .astra-subtab {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
 }
 
 .astra-subtab:hover {
-  color: var(--astra-text);
+  color: var(--text-main);
+  border-color: var(--border-glass-highlight);
+  transform: translateY(-1px);
 }
 
 .astra-subtab.is-active {
-  color: var(--astra-accent-2);
-  border-bottom-color: var(--astra-accent-2);
+  color: var(--active-tab-color);
+  background: var(--active-tab-bg);
+  border-color: var(--active-tab-border);
+  box-shadow: var(--active-tab-glow);
+}
+
+/* Right-hand J.A.R.V.I.S Chat Drawer */
+#astra-jarvis-drawer,
+[data-theme="dark"] #astra-jarvis-drawer {
+  background: var(--bg-glass-strong) !important;
+  backdrop-filter: blur(16px) saturate(195%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(195%) !important;
+  border-left: 1px solid var(--border-glass) !important;
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.28) !important;
 }
 
 /* Avatars & Donut Chart */
 .astra-avatar {
-  width: 34px;
-  height: 34px;
+  width: 1.85rem;
+  height: 1.85rem;
   border-radius: 9999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-  border: 2px solid var(--astra-accent);
-  background: var(--astra-accent-soft);
-  color: var(--astra-accent);
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-3d-pill);
   flex-shrink: 0;
 }
 
 .astra-avatar-late {
-  border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.12);
-  color: #dc2626;
+  background: rgba(244, 63, 94, 0.18);
+  color: #e11d48;
+  border-color: rgba(244, 63, 94, 0.35);
+}
+
+[data-theme="dark"] .astra-avatar-late {
+  color: #fda4af;
 }
 
 .astra-avatar-leave {
-  border-color: #f59e0b;
-  background: rgba(245, 158, 11, 0.14);
-  color: #b45309;
+  background: rgba(245, 158, 11, 0.18);
+  color: #d97706;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+[data-theme="dark"] .astra-avatar-leave {
+  color: #fcd34d;
 }
 
 .astra-donut {
-  width: 92px;
-  height: 92px;
+  width: 6.25rem;
+  height: 6.25rem;
   border-radius: 9999px;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
   flex-shrink: 0;
+  box-shadow: var(--shadow-glass);
 }
 
 .astra-donut-hole {
-  width: 56px;
-  height: 56px;
+  width: 4.15rem;
+  height: 4.15rem;
   border-radius: 9999px;
-  background: var(--astra-card-bg);
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(14px) saturate(185%);
+  -webkit-backdrop-filter: blur(14px) saturate(185%);
+  border: 1px solid var(--border-glass);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-main);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* Mobile Responsive Sidebar */
-@media (max-width: 900px) {
-  .astra-sidebar {
-    position: fixed;
-    top: 4rem;
-    left: 0;
-    bottom: 0;
-    z-index: 40;
-    box-shadow: var(--astra-shadow);
-  }
-
-  .astra-sidebar.is-collapsed {
-    transform: translateX(-100%);
-  }
+/* Inputs & Selects */
+input,
+select,
+textarea,
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: var(--bg-glass-subtle) !important;
+  border: 1px solid var(--border-glass) !important;
+  color: var(--text-main) !important;
+  backdrop-filter: blur(10px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(180%) !important;
 }
 
-/* Clean Print for Payslips & Credential Handouts */
-@media print {
-  header,
-  #astra-sidebar,
-  #astra-jarvis-container,
-  #astra-toast-stack,
-  button {
-    display: none !important;
-  }
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted) !important;
+}
 
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
-
-  .astra-card,
-  .astra-popup-surface,
-  .astra-liquid-surface {
-    background: #ffffff !important;
-    box-shadow: none !important;
-    border: 1px solid #cbd5e1 !important;
+@media (prefers-reduced-motion: reduce) {
+  .astra-orb,
+  .astra-vec-ship-1,
+  .astra-vec-ship-2,
+  .astra-vec-compass,
+  .astra-vec-nodes {
+    animation: none;
   }
 }
