@@ -8,9 +8,9 @@
 
   const GUIDE_STEPS = [
     { title: 'Menu & Tabs', desc: 'Click the top-left emblem to open or close the navigation menu, and use the top-right sub-tabs on Home or Directory to switch sections fast.', targetRoute: '#/home', openSidebar: true },
-    { title: 'Attendance & Leaves', desc: 'Mark Present or Clock Out for the 9:00 AM – 6:30 PM shift in Attendance, and submit or review leave requests in Leave Tracker.', targetRoute: '#/attendance', openSidebar: false },
+    { title: 'Automated Attendance & Leaves', desc: 'Review automated 1-day LAN presence sync in Attendance, submit Full/Half Day edits, and manage leaves in Leave Tracker.', targetRoute: '#/attendance', openSidebar: false },
     { title: 'Resignations & Counseling', desc: 'Submit resignations with live 2-month (probation) or 3-month (completed) Last Working Day previews, or log counseling & warnings in Standing & Counseling.', targetRoute: '#/resignations', openSidebar: false },
-    { title: 'J.A.R.V.I.S Chat & Excel Tabs', desc: 'Click J.A.R.V.I.S to open the right-hand chat drawer with instant typing focus, ask questions, switch to Excel Tabs for CSV exports, or use the secret phrase to unlock News & IQ Games.', targetRoute: null, openSidebar: false, openJarvis: true },
+    { title: 'J.A.R.V.I.S Chat & Excel Updater', desc: 'Click J.A.R.V.I.S to open the right-hand chat drawer, upload Excel/CSV updates for Susan, export Excel Tabs, or use the secret phrase to unlock News & IQ Games.', targetRoute: null, openSidebar: false, openJarvis: true },
     { title: 'Settings & Theme', desc: 'Change your password, update shift/org settings (for HR/Upper Level), export/import JSON backups, and toggle between Light and Dark glass themes anytime.', targetRoute: '#/settings', openSidebar: false, openJarvis: false }
   ];
 
@@ -30,11 +30,19 @@
   let jarvisDrawerOpen = false;
   let jarvisActiveTab = 'chat';
   let jarvisMessages = [];
-  let liveClockTimer = null;
   let globalListenersBound = false;
 
   const displayNameOf = (n) => String(n || '').trim() || 'Team Member';
   const uid = (p) => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+  function fmtDate(raw) {
+    if (global.AstraHrCore && typeof global.AstraHrCore.formatDateDdMmYyyy === 'function') {
+      return global.AstraHrCore.formatDateDdMmYyyy(raw);
+    }
+    if (!raw) return '-';
+    const m = String(raw).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : String(raw);
+  }
 
   function applyMumbaiHeaderLocation() {
     const scrub = (root) => {
@@ -144,23 +152,6 @@
     return hr < 12 ? 'Good Morning' : hr < 17 ? 'Good Afternoon' : 'Good Evening';
   }
 
-  function formatLiveClockParts() {
-    const now = new Date();
-    return {
-      dateLabel: now.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }),
-      dayLabel: now.toLocaleDateString('en-US', { weekday: 'long' }),
-      clockText: `${String(now.getHours()).padStart(2, '0')} : ${String(now.getMinutes()).padStart(2, '0')} : ${String(now.getSeconds()).padStart(2, '0')}`
-    };
-  }
-
-  function startLiveClockLoop() {
-    if (liveClockTimer) return;
-    liveClockTimer = global.setInterval(() => {
-      const el = document.getElementById('astra-live-clock');
-      if (el) el.textContent = formatLiveClockParts().clockText;
-    }, 1000);
-  }
-
   function downloadExcelCsv(filename, headers, rows) {
     const bom = String.fromCharCode(0xfeff);
     const csv = [headers, ...rows].map((r) => r.map(global.AstraState.escapeCsvCell).join(',')).join('\r\n');
@@ -182,8 +173,8 @@
     if (isHr || isMgmt) {
       out.push(
         { key: 'hr_roster', title: 'Employee Roster & Login IDs', desc: 'All Valad staff with departments, reporting managers, and First3.Last2 IDs.' },
-        { key: 'hr_attendance', title: 'Daily & Historical Attendance Log', desc: '09:00 AM shift check-ins and Present / Late status.' },
-        { key: 'hr_leaves', title: 'Leave Tracker & Approvals', desc: 'All leave requests, dates, reasons, approval status, and approvers.' },
+        { key: 'hr_attendance', title: '1-Month Attendance Log', desc: 'Automated LAN attendance check-ins, day types, and statuses.' },
+        { key: 'hr_leaves', title: 'Leave Tracker & Approvals', desc: 'Planned Leaves, Sick Leaves, Compensatory Off, and Work From Home.' },
         { key: 'hr_resignations', title: 'Resignations & Notice Periods', desc: 'On Spot, Early Release, and Whole Notice Period requests with Susan decisions.' },
         { key: 'hr_counseling', title: 'Standing, Counseling & Warnings Log', desc: 'Corrective counseling tasks, appointments, letters, and warning records.' }
       );
@@ -192,7 +183,7 @@
     if (isHr) out.push({ key: 'hr_audit', title: 'Audit & Change Trail', desc: 'Timestamped actions, actors, and system changes.' });
     if (!out.length) {
       out.push(
-        { key: 'self_attendance', title: 'My Attendance & Swipe History', desc: 'Your personal 09:00 AM – 06:30 PM attendance logs.' },
+        { key: 'self_attendance', title: 'My Attendance History', desc: 'Your personal 1-month attendance logs.' },
         { key: 'self_resignations', title: 'My Resignation & Notice Status', desc: 'Your submitted resignation type, requested LWD, and status.' }
       );
     }
@@ -203,12 +194,12 @@
     const today = global.AstraHrCore.todayLocalDateStr();
     const user = global.AstraRouter.getCurrentUser(state);
     const specs = {
-      hr_roster: [`valad-employee-roster-${today}.csv`, ['Login ID', 'Employee Name', 'Employee Code', 'Department', 'Designation', 'Hierarchy Tier', 'Reporting Manager', 'DOJ', 'Status'], (state.employees || []).map((m) => [m.loginId, displayNameOf(m.name), m.employeeCode, m.department, m.designation, m.hierarchyLevel, displayNameOf(m.reportingManager), m.doj, m.status]), 'Employee Roster & Login IDs'],
-      hr_attendance: [`valad-attendance-${today}.csv`, ['Date', 'Login ID', 'Employee Name', 'Department', 'First In', 'Clock Out', 'Status', 'Source'], (state.attendance || []).map((a) => [a.date, a.loginId, displayNameOf(a.employeeName), a.department, a.clockInFormatted, a.clockOutFormatted || '', a.status, a.source || 'portal']), 'Daily & Historical Attendance Log'],
-      hr_leaves: [`valad-leaves-${today}.csv`, ['Login ID', 'Employee Name', 'Leave Type', 'From Date', 'To Date', 'Reason', 'Status', 'Decided By'], (state.leaves || []).map((l) => [l.loginId, displayNameOf(l.employeeName), l.leaveType, l.fromDate, l.toDate, l.reason, l.status, l.decidedBy || '']), 'Leave Tracker & Approvals'],
-      hr_resignations: [`valad-resignations-${today}.csv`, ['Login ID', 'Employee Name', 'Resignation Type', 'Requested LWD', 'Reason', 'Status', 'Decided By'], (state.resignations || []).map((r) => [r.loginId, displayNameOf(r.employeeName), r.resignationType, r.requestedLwd, r.reason, r.status, r.decidedBy || '']), 'Resignations & Notice Periods'],
-      self_resignations: [`my-resignations-${today}.csv`, ['Login ID', 'Employee Name', 'Resignation Type', 'Requested LWD', 'Reason', 'Status', 'Decided By'], (state.resignations || []).filter((r) => r.employeeId === (user && user.userId)).map((r) => [r.loginId, displayNameOf(r.employeeName), r.resignationType, r.requestedLwd, r.reason, r.status, r.decidedBy || '']), 'Resignations & Notice Periods'],
-      hr_counseling: [`valad-standing-counseling-${today}.csv`, ['Date', 'Login ID', 'Employee Name', 'Action Kind', 'Warning Type', 'Subject', 'Details', 'Attachment', 'Status', 'Issued By'], (state.counseling || []).map((c) => [c.scheduledDate || '', c.loginId, displayNameOf(c.employeeName), c.actionKind || 'Warning', c.warningType || '-', c.subject || '', c.notes || '', c.attachmentName || '', c.status || 'Open', c.issuedBy || 'Susan Pereira']), 'Standing, Counseling & Warnings Log'],
+      hr_roster: [`valad-employee-roster-${today}.csv`, ['Login ID', 'Employee Name', 'Employee Code', 'Department', 'Designation', 'Hierarchy Tier', 'Reporting Manager', 'DOJ', 'Status'], (state.employees || []).map((m) => [m.loginId, displayNameOf(m.name), m.employeeCode, m.department, m.designation, m.hierarchyLevel, displayNameOf(m.reportingManager), fmtDate(m.doj), m.status]), 'Employee Roster & Login IDs'],
+      hr_attendance: [`valad-attendance-${today}.csv`, ['Date', 'Login ID', 'Employee Name', 'Department', 'Day Type', 'First In', 'Logged Off', 'Status', 'Source'], (state.attendance || []).map((a) => [fmtDate(a.date), a.loginId, displayNameOf(a.employeeName), a.department, a.dayType || 'Full Day', a.clockInFormatted, a.clockOutFormatted || '', a.status, a.source || 'lan-agent']), '1-Month Attendance Log'],
+      hr_leaves: [`valad-leaves-${today}.csv`, ['Login ID', 'Employee Name', 'Leave Type', 'From Date', 'To Date', 'Reason', 'Status', 'Decided By'], (state.leaves || []).map((l) => [l.loginId, displayNameOf(l.employeeName), l.leaveType, fmtDate(l.fromDate), fmtDate(l.toDate), l.reason, l.status, l.decidedBy || '']), 'Leave Tracker & Approvals'],
+      hr_resignations: [`valad-resignations-${today}.csv`, ['Login ID', 'Employee Name', 'Resignation Type', 'Requested LWD', 'Reason', 'Status', 'Decided By'], (state.resignations || []).map((r) => [r.loginId, displayNameOf(r.employeeName), r.resignationType, fmtDate(r.requestedLwd), r.reason, r.status, r.decidedBy || '']), 'Resignations & Notice Periods'],
+      self_resignations: [`my-resignations-${today}.csv`, ['Login ID', 'Employee Name', 'Resignation Type', 'Requested LWD', 'Reason', 'Status', 'Decided By'], (state.resignations || []).filter((r) => r.employeeId === (user && user.userId)).map((r) => [r.loginId, displayNameOf(r.employeeName), r.resignationType, fmtDate(r.requestedLwd), r.reason, r.status, r.decidedBy || '']), 'Resignations & Notice Periods'],
+      hr_counseling: [`valad-standing-counseling-${today}.csv`, ['Date', 'Login ID', 'Employee Name', 'Action Kind', 'Warning Type', 'Subject', 'Details', 'Attachment', 'Status', 'Issued By'], (state.counseling || []).map((c) => [fmtDate(c.scheduledDate), c.loginId, displayNameOf(c.employeeName), c.actionKind || 'Warning', c.warningType || '-', c.subject || '', c.notes || '', c.attachmentName || '', c.status || 'Open', c.issuedBy || 'Susan Pereira']), 'Standing, Counseling & Warnings Log'],
       hr_audit: [`valad-audit-log-${today}.csv`, ['Timestamp', 'Actor', 'Role', 'Action', 'Detail'], (state.auditLog || []).map((x) => [x.timestamp, x.actor, x.role, x.action, x.detail]), 'Audit & Change Trail']
     };
 
@@ -227,8 +218,8 @@
       return 'Department & Tier Headcount Summary';
     }
     const myLogs = (state.attendance || []).filter((a) => a.employeeId === (user && user.userId));
-    downloadExcelCsv(`my-attendance-${today}.csv`, ['Date', 'First In', 'Clock Out', 'Status'], myLogs.map((a) => [a.date, a.clockInFormatted, a.clockOutFormatted || '', a.status]));
-    return 'My Attendance & Swipe History';
+    downloadExcelCsv(`my-attendance-${today}.csv`, ['Date', 'First In', 'Logged Off', 'Status'], myLogs.map((a) => [fmtDate(a.date), a.clockInFormatted, a.clockOutFormatted || '', a.status]));
+    return 'My Attendance History';
   }
 
   function renderGuideOverlay(state) {
@@ -296,10 +287,14 @@
 
     const e = global.AstraState.escapeHtml;
     const suggestions = getExportSuggestionsForUser(state);
+    const excelUpdaterHtml = global.AstraAiNews && typeof global.AstraAiNews.renderJarvisExcelUpdaterHtml === 'function'
+      ? global.AstraAiNews.renderJarvisExcelUpdaterHtml(state)
+      : '';
 
     const bodyHtml = jarvisActiveTab === 'chat' ? `
       <div class="flex-1 flex flex-col justify-between min-h-0 gap-3">
         <div id="astra-jarvis-chat-thread" class="flex-1 overflow-y-auto space-y-3 pr-1">
+          ${excelUpdaterHtml}
           ${jarvisMessages.map((m) => m.sender === 'user'
             ? `<div class="flex justify-end"><div class="max-w-[85%] px-3 py-2 rounded-xl bg-teal-700 text-white text-xs leading-relaxed">${e(m.text)}</div></div>`
             : `<div class="space-y-1.5">
@@ -390,7 +385,6 @@
       { label: 'Operations & Admin', items: [
         { hash: '#/disciplinary', icon: 'shield-alert', label: 'Standing & Counseling' },
         { hash: '#/helpdesk', icon: 'life-buoy', label: 'HR Helpdesk' },
-        { hash: '#/rollback', icon: 'history', label: '50-Step Rollback & Audit' },
         { hash: '#/settings', icon: 'sliders-horizontal', label: 'Settings' }
       ]}
     ];
@@ -420,7 +414,11 @@
   function updateNotificationBadge(state) {
     const badge = document.getElementById('astra-notif-badge');
     if (!badge) return;
-    const total = (state.leaves || []).filter((l) => l.status === 'Pending').length + (state.resignations || []).filter((r) => r.status === 'Pending').length + (state.tickets || []).filter((t) => t.status === 'Open').length;
+    const total =
+      (state.leaves || []).filter((l) => l.status === 'Pending').length +
+      (state.resignations || []).filter((r) => r.status === 'Pending').length +
+      (state.tickets || []).filter((t) => t.status === 'Open').length +
+      (state.attendanceRequests || []).filter((a) => a.status === 'Pending').length;
     badge.textContent = total > 99 ? '99+' : String(total);
     badge.classList.toggle('hidden', total <= 0);
   }
@@ -608,11 +606,11 @@
               <span class="astra-pill px-2.5 py-1 rounded-full text-xs font-bold">${assigned.length} Assigned</span>
             </div>
             <table class="w-full text-left border-collapse">
-              <thead><tr class="border-b border-black/10 dark:border-white/10 text-[11px] uppercase astra-muted"><th class="py-2.5 px-3">ID</th><th class="py-2.5 px-3">Name</th><th class="py-2.5 px-3">Department</th><th class="py-2.5 px-3">Designation</th><th class="py-2.5 px-3">Today's Status</th></tr></thead>
+              <thead><tr class="border-b border-black/10 dark:border-white/10 text-[11px] uppercase astra-muted"><th class="py-2.5 px-3">ID</th><th class="py-2.5 px-3">Name</th><th class="py-2.5 px-3">Department</th><th class="py-2.5 px-3">Designation</th><th class="py-2.5 px-3">Live Status</th></tr></thead>
               <tbody>
                 ${assigned.length ? assigned.map((m) => {
                   const att = (state.attendance || []).find((a) => a.employeeId === m.id && a.date === today);
-                  return `<tr class="border-b border-black/10 dark:border-white/10 text-xs"><td class="py-2.5 px-3 font-mono font-semibold">${e(m.loginId)}</td><td class="py-2.5 px-3 font-medium">${e(m.name)}</td><td class="py-2.5 px-3">${e(m.department || 'Unassigned')}</td><td class="py-2.5 px-3">${e(m.designation || 'Staff')}</td><td class="py-2.5 px-3">${e(att ? `Present (${att.status} • ${att.clockInFormatted})` : (m.presenceState || 'Not clocked in yet'))}</td></tr>`;
+                  return `<tr class="border-b border-black/10 dark:border-white/10 text-xs"><td class="py-2.5 px-3 font-mono font-semibold">${e(m.loginId)}</td><td class="py-2.5 px-3 font-medium">${e(m.name)}</td><td class="py-2.5 px-3">${e(m.department || 'Unassigned')}</td><td class="py-2.5 px-3">${e(m.designation || 'Staff')}</td><td class="py-2.5 px-3">${e(att ? `${m.presenceState || 'Active'} (${att.clockInFormatted})` : (m.presenceState || 'Offline'))}</td></tr>`;
                 }).join('') : `<tr><td colspan="5" class="py-6 text-center text-xs astra-muted">No team members currently assigned under you.</td></tr>`}
               </tbody>
             </table>
@@ -653,7 +651,7 @@
                 const wLower = String(c.warningType || '').toLowerCase();
                 const badgeCls = wLower.includes('final') ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' : wLower.includes('warning') ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-teal-500/15 text-teal-700 dark:text-teal-300';
                 return `<tr class="border-b border-black/10 dark:border-white/10 text-xs">
-                  <td class="py-2.5 px-3 font-mono">${e(c.scheduledDate || '-')}</td>
+                  <td class="py-2.5 px-3 font-mono">${e(fmtDate(c.scheduledDate))}</td>
                   <td class="py-2.5 px-3 font-medium">${e(c.employeeName)} <span class="font-mono astra-muted">(${e(c.loginId)})</span></td>
                   <td class="py-2.5 px-3 font-semibold">${e(c.actionKind)}</td>
                   <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCls}">${e(c.warningType || '-')}</span></td>
@@ -687,7 +685,7 @@
             <thead><tr class="border-b border-black/10 dark:border-white/10 text-[11px] uppercase astra-muted"><th class="py-2.5 px-3">Date</th><th class="py-2.5 px-3">Employee</th><th class="py-2.5 px-3">Category</th><th class="py-2.5 px-3">Subject & Details</th><th class="py-2.5 px-3">Status</th><th class="py-2.5 px-3">Action</th></tr></thead>
             <tbody>
               ${tickets.length ? tickets.slice().reverse().map((t) => `<tr class="border-b border-black/10 dark:border-white/10 text-xs">
-                <td class="py-2.5 px-3 font-mono">${e(String(t.createdAt || '').slice(0, 10))}</td>
+                <td class="py-2.5 px-3 font-mono">${e(fmtDate(t.createdAt))}</td>
                 <td class="py-2.5 px-3 font-medium">${e(t.employeeName)} <span class="font-mono astra-muted">(${e(t.loginId)})</span></td>
                 <td class="py-2.5 px-3">${e(t.category)}</td>
                 <td class="py-2.5 px-3"><p class="font-semibold">${e(t.subject)}</p><p class="astra-muted text-[11px]">${e(t.description)}</p></td>
@@ -793,7 +791,7 @@
     const emp = (user && user.employee) || {};
     const isSusan = Boolean(global.AstraRouter && global.AstraRouter.isSusan && global.AstraRouter.isSusan(state));
     const today = global.AstraHrCore.todayLocalDateStr();
-    const { dateLabel, dayLabel, clockText } = formatLiveClockParts();
+    const todayDdMmYyyy = fmtDate(today);
     const shownName = displayNameOf(emp.name || (user && user.loginId) || 'Team Member');
     const firstName = shownName.split(/\s+/)[0] || shownName;
     const emps = state.employees || [];
@@ -801,7 +799,8 @@
     const openTickets = (state.tickets || []).filter((t) => t.status === 'Open').length;
     const pendingLeaves = (state.leaves || []).filter((l) => l.status === 'Pending').length;
     const pendingResigns = (state.resignations || []).filter((r) => r.status === 'Pending').length;
-    const totalReview = openTickets + pendingLeaves + pendingResigns;
+    const pendingEdits = (state.attendanceRequests || []).filter((a) => a.status === 'Pending').length;
+    const totalReview = openTickets + pendingLeaves + pendingResigns + pendingEdits;
     const holidays = global.AstraHrCore.getUpcomingHolidays(state);
 
     const todayLogs = (state.attendance || []).filter((a) => a.date === today);
@@ -820,33 +819,18 @@
       const dKey = rawDept.toLowerCase() === 'hr' ? 'HR' : (rawDept || 'Operations');
       deptCounts.set(dKey, (deptCounts.get(dKey) || 0) + 1);
     }
-    const topDepts = Array.from(deptCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const topDepts = Array.from(deptCounts.entries())
+      .sort((a, b) => (a[0] === 'HR' ? -1 : b[0] === 'HR' ? 1 : b[1] - a[1]))
+      .slice(0, 7);
     const maxDept = Math.max(1, ...topDepts.map((x) => x[1]));
-
-    const renderAvatars = (list, extraClass = '') => {
-      if (!list.length) return `<span class="text-[11px] astra-muted">None logged yet</span>`;
-      const visible = list.slice(0, 4);
-      const extra = list.length - visible.length;
-      return `<div class="flex items-center flex-wrap gap-1.5">${visible.map((a) => {
-        const n = displayNameOf(a.employeeName);
-        return `<span title="${e(n)} (${e(a.clockInFormatted || '')})" class="astra-avatar ${extraClass}">${e(safeInitials(n))}</span>`;
-      }).join('')}${extra > 0 ? `<span class="text-xs font-semibold text-blue-600 dark:text-blue-400 pl-1">+${extra} More</span>` : ''}</div>`;
-    };
-
-    const myTodayRec = user ? (state.attendance || []).find((a) => a.employeeId === user.userId && a.date === today) : null;
-    const swipeBtnHtml = !myTodayRec
-      ? `<button type="button" data-action="home-clock-in" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 cursor-pointer">Mark Present</button>`
-      : !myTodayRec.clockOutAt
-      ? `<button type="button" data-action="home-clock-out" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-500 cursor-pointer">Clock Out</button>`
-      : `<span class="astra-pill px-3 py-1.5 rounded-xl text-xs font-semibold">Shift Complete</span>`;
     const leaveItems = (state.leaves || []).slice(-5).reverse();
 
     return `
       <div class="space-y-6">
-        <div class="astra-card p-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="astra-card astra-pill-bar p-5 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h3 class="text-xl sm:text-2xl font-bold">${e(getGreetingByHour())}, ${e(firstName)}</h3>
-            <p class="text-xs sm:text-sm astra-muted mt-1">Department: <strong>${e(emp.department || 'Unassigned')}</strong> • Reporting Manager: <strong>${e(emp.reportingManager || 'None')}</strong> • Shift: 9:00 AM – 6:30 PM</p>
+            <p class="text-xs sm:text-sm astra-muted mt-1">Department: <strong>${e(emp.department || 'Unassigned')}</strong> • Reporting Manager: <strong>${e(emp.reportingManager || 'None')}</strong> • Mon–Fri (Sat & Sun Off) • 9:00 AM – 6:30 PM</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" data-route="#/team" class="astra-btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="users-round" class="w-3.5 h-3.5 astra-accent-text"></i><span>My Team</span></button>
@@ -857,9 +841,9 @@
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div data-hover-stat="Active Roster: ${activeEmps.length} active staff out of ${emps.length} total records (${emps.length - activeEmps.length} offboarded)." class="astra-card p-4 hover:border-teal-500 transition cursor-pointer"><p class="text-[11px] font-semibold astra-muted uppercase">Active Staff</p><p class="text-2xl font-extrabold mt-1">${activeEmps.length} <span class="text-xs font-normal astra-muted">/ ${emps.length}</span></p><p class="text-[11px] astra-accent-text mt-1">Hover for live breakdown</p></div>
-          <div data-hover-stat="Today's Presence (${today}): ${todayLogs.length} Present (${onTimeLogs.length} On Time, ${lateLogs.length} Late), ${notInCount} Awaiting 9:00 AM PC unlock/login." class="astra-card p-4 hover:border-emerald-500 transition cursor-pointer"><p class="text-[11px] font-semibold astra-muted uppercase">Present Today</p><p class="text-2xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">${todayLogs.length}</p><p class="text-[11px] astra-muted mt-1">${onTimeLogs.length} On Time • ${lateLogs.length} Late</p></div>
-          <div data-hover-stat="Pending Reviews (${totalReview}): ${pendingLeaves} Leave request(s), ${pendingResigns} Resignation(s), ${openTickets} Helpdesk ticket(s)." class="astra-card p-4 hover:border-amber-500 transition cursor-pointer"><p class="text-[11px] font-semibold astra-muted uppercase">Pending Queue</p><p class="text-2xl font-extrabold mt-1 text-amber-600 dark:text-amber-400">${totalReview}</p><p class="text-[11px] astra-muted mt-1">${pendingResigns} Resign • ${pendingLeaves} Leave</p></div>
-          <div data-hover-stat="Fixed Shift Window: 09:00 AM to 06:30 PM (Grace: ${e(state.org.graceMinutes ?? 15)}m). First 9:00 AM PC unlock/boot counts as Present." class="astra-card p-4 hover:border-blue-500 transition cursor-pointer"><p class="text-[11px] font-semibold astra-muted uppercase">Shift Window</p><p class="text-lg font-extrabold mt-1 text-blue-600 dark:text-blue-400">9:00 AM – 6:30 PM</p><p class="text-[11px] astra-muted mt-1">Grace: ${e(state.org.graceMinutes ?? 15)} mins</p></div>
+          <div data-hover-stat="Today's Presence (${todayDdMmYyyy}): ${todayLogs.length} Present (${onTimeLogs.length} On Time, ${lateLogs.length} Late), ${notInCount} Awaiting LAN agent sync." class="astra-card p-4 hover:border-emerald-500 transition cursor-pointer"><p class="text-[11px] font-semibold astra-muted uppercase">Present Today</p><p class="text-2xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">${todayLogs.length}</p><p class="text-[11px] astra-muted mt-1">${onTimeLogs.length} On Time • ${lateLogs.length} Late</p></div>
+          <div data-hover-stat="Pending Reviews (${totalReview}): ${pendingLeaves} Leave request(s), ${pendingEdits} Attendance edit(s), ${pendingResigns} Resignation(s), ${openTickets} Helpdesk ticket(s)." class="astra-card p-4 hover:border-amber-500 transition cursor-pointer"><p class="text-[11px] font-semibold astra-muted uppercase">Pending Queue</p><p class="text-2xl font-extrabold mt-1 text-amber-600 dark:text-amber-400">${totalReview}</p><p class="text-[11px] astra-muted mt-1">${pendingResigns} Resign • ${pendingLeaves} Leave</p></div>
+          <div data-hover-stat="Automated Shift Window: Mon–Fri (Sat & Sun Off), 09:00 AM – 06:30 PM. Tracked automatically via 1-day LAN agent." class="astra-card p-4 hover:border-blue-500 transition cursor-pointer"><p class="text-[11px] font-semibold astra-muted uppercase">Shift Window</p><p class="text-lg font-extrabold mt-1 text-blue-600 dark:text-blue-400">9:00 AM – 6:30 PM</p><p class="text-[11px] astra-muted mt-1">Mon–Fri • Automated LAN</p></div>
         </div>
 
         <div id="astra-hover-inspector" class="astra-popup-surface px-4 py-2.5 rounded-2xl text-xs font-semibold flex items-center justify-between gap-3">
@@ -867,7 +851,7 @@
           <span class="text-[11px] astra-muted shrink-0">Live Telemetry</span>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
           <div class="space-y-5">
             <div class="astra-card p-5 space-y-4">
               <div class="flex items-center justify-between"><h4 class="text-sm font-bold">Review Queue</h4><button type="button" data-route="#/leaves" class="text-xs astra-muted hover:text-teal-600 cursor-pointer">↗</button></div>
@@ -887,13 +871,13 @@
                   <button type="button" data-route="#/leaves" class="text-xs astra-muted hover:text-teal-600 cursor-pointer">↗</button>
                 </div>
               </div>
-              <div class="space-y-3 text-xs">${holidays.map((h) => `<div class="flex items-center justify-between gap-2 pb-2 border-b border-black/10 dark:border-white/10 last:border-0 last:pb-0"><div><p class="font-bold">${e(h.label)} <span class="font-normal astra-muted">${e(h.day)}</span></p><p class="text-[11px] astra-muted">${e(h.name)}</p></div>${h.optional ? `<button type="button" data-route="#/leaves" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">Apply</button>` : `<span class="text-[11px] astra-muted">Holiday</span>`}</div>`).join('')}</div>
+              <div class="space-y-3 text-xs">${holidays.map((h) => `<div class="flex items-center justify-between gap-2 pb-2 border-b border-black/10 dark:border-white/10 last:border-0 last:pb-0"><div><p class="font-bold font-mono">${e(fmtDate(h.date))} <span class="font-sans font-normal astra-muted">${e(h.day)}</span></p><p class="text-[11px] astra-muted">${e(h.name)}</p></div>${h.optional ? `<button type="button" data-route="#/leaves" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">Apply</button>` : `<span class="text-[11px] astra-muted">Holiday</span>`}</div>`).join('')}</div>
             </div>
 
             <div class="astra-card p-5 space-y-3">
               <div class="flex items-center justify-between"><h4 class="text-sm font-bold">Quick Access</h4><button type="button" data-route="#/settings" class="text-xs astra-muted hover:text-teal-600 cursor-pointer">↗</button></div>
               <div class="grid grid-cols-2 gap-2 text-xs">
-                <button type="button" data-route="#/attendance" class="text-left font-medium hover:text-teal-600 cursor-pointer">9 AM Presence & Swipes</button>
+                <button type="button" data-route="#/attendance" class="text-left font-medium hover:text-teal-600 cursor-pointer">Automated LAN Attendance</button>
                 <button type="button" data-route="#/resignations" class="text-left font-medium hover:text-teal-600 cursor-pointer">Resignation Portal</button>
                 <button type="button" data-route="#/directory" class="text-left font-medium hover:text-teal-600 cursor-pointer">Roster & Remove Staff</button>
                 <button type="button" data-route="#/disciplinary" class="text-left font-medium hover:text-teal-600 cursor-pointer">Standing & Counseling</button>
@@ -907,15 +891,13 @@
             <div class="astra-card p-5 space-y-4">
               <div class="flex items-center justify-between"><h4 class="text-sm font-bold">Interactive Attendance Mix</h4><button type="button" data-route="#/attendance" class="text-xs astra-muted hover:text-teal-600 cursor-pointer">↗</button></div>
               <div class="flex items-center justify-between gap-4">
-                <div data-hover-stat="Attendance Mix (${today}): ${onTimeLogs.length} On Time (${onTimePct}%), ${lateLogs.length} Late (${latePct}%), ${notInCount} Yet to Check In (${pendingPct}%)." class="astra-donut cursor-pointer" style="${donutStyle}"><div class="astra-donut-hole">${todayLogs.length}/${activeEmps.length}</div></div>
+                <div data-hover-stat="Attendance Mix (${todayDdMmYyyy}): ${onTimeLogs.length} On Time (${onTimePct}%), ${lateLogs.length} Late (${latePct}%), ${notInCount} Yet to Check In (${pendingPct}%)." class="astra-donut cursor-pointer" style="${donutStyle}"><div class="astra-donut-hole">${todayLogs.length}/${activeEmps.length}</div></div>
                 <div class="flex-1 space-y-1.5 text-xs">
-                  <div data-hover-stat="On Time Today: ${onTimeLogs.length} staff checked in on or before grace window (${onTimePct}%)." class="flex items-center justify-between cursor-pointer hover:underline"><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>On Time</span><span class="font-bold font-mono">${onTimeLogs.length} (${onTimePct}%)</span></div>
+                  <div data-hover-stat="On Time Today: ${onTimeLogs.length} staff logged in on time (${onTimePct}%)." class="flex items-center justify-between cursor-pointer hover:underline"><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>On Time</span><span class="font-bold font-mono">${onTimeLogs.length} (${onTimePct}%)</span></div>
                   <div data-hover-stat="Late Arrivals Today: ${lateLogs.length} staff arrived past 9:00 AM + grace (${latePct}%)." class="flex items-center justify-between cursor-pointer hover:underline"><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Late</span><span class="font-bold font-mono">${lateLogs.length} (${latePct}%)</span></div>
-                  <div data-hover-stat="Not Checked In Yet: ${notInCount} active staff awaiting first 9:00 AM PC unlock or portal login (${pendingPct}%)." class="flex items-center justify-between cursor-pointer hover:underline"><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>Pending</span><span class="font-bold font-mono">${notInCount} (${pendingPct}%)</span></div>
+                  <div data-hover-stat="Not Checked In Yet: ${notInCount} active staff awaiting LAN agent sync (${pendingPct}%)." class="flex items-center justify-between cursor-pointer hover:underline"><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>Pending</span><span class="font-bold font-mono">${notInCount} (${pendingPct}%)</span></div>
                 </div>
               </div>
-              <div class="space-y-1.5 pt-2 border-t border-black/10 dark:border-white/10"><p class="text-[11px] font-semibold astra-muted">Who is in? (${todayLogs.length})</p>${renderAvatars(todayLogs)}</div>
-              <div class="space-y-1.5"><p class="text-[11px] font-semibold astra-muted">Late Arrival (${lateLogs.length})</p>${renderAvatars(lateLogs, 'astra-avatar-late')}</div>
             </div>
 
             <div class="astra-card p-5 space-y-3">
@@ -926,62 +908,18 @@
                 return `<div data-hover-stat="${detail}" class="space-y-1 cursor-pointer group"><div class="flex items-center justify-between text-[11px]"><span class="font-semibold truncate group-hover:text-teal-600">${e(dName)}</span><span class="font-mono font-bold">${count}</span></div><div class="h-2.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"><div class="h-full rounded-full bg-teal-600 group-hover:bg-blue-600 transition-all duration-300" style="width: ${pct}%;"></div></div></div>`;
               }).join('')}</div>
             </div>
-          </div>
 
-          <div class="space-y-5">
-            <div class="astra-card p-5 space-y-3">
-              <div><p class="text-sm font-bold">${e(dateLabel)}</p><p class="text-xs astra-muted">${e(dayLabel)} | Shift: 9:00 AM – 6:30 PM</p></div>
-              <p id="astra-live-clock" class="text-xl font-extrabold font-mono tracking-wider">${e(clockText)}</p>
-              <p class="text-[11px] astra-muted">${myTodayRec ? `First login locked at <strong>${e(myTodayRec.clockInFormatted)}</strong> (${e(myTodayRec.status)})${myTodayRec.clockOutFormatted ? ` • Out: ${e(myTodayRec.clockOutFormatted)}` : ''}` : 'Awaiting first 9:00 AM PC unlock or Present mark.'}</p>
-              <div class="flex items-center justify-between pt-1"><button type="button" data-route="#/attendance" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">View Swipes</button>${swipeBtnHtml}</div>
-            </div>
             <div class="astra-card p-5 space-y-3">
               <div class="flex items-center justify-between"><h4 class="text-sm font-bold">Team on leave</h4><button type="button" data-route="#/leaves" class="text-xs astra-muted hover:text-teal-600 cursor-pointer">↗</button></div>
               <p class="text-[11px] font-semibold astra-muted">Recent / Active Requests (${leaveItems.length})</p>
               <div class="space-y-2.5 text-xs">${leaveItems.length ? leaveItems.map((lv) => {
                 const n = displayNameOf(lv.employeeName);
-                return `<div class="flex items-center justify-between gap-2 pb-2 border-b border-black/10 dark:border-white/10 last:border-0 last:pb-0"><div class="flex items-center gap-2 min-w-0"><span class="astra-avatar astra-avatar-leave">${e(safeInitials(n))}</span><div class="min-w-0"><p class="font-semibold truncate">${e(n)}</p><p class="text-[11px] astra-muted truncate">${e(lv.leaveType)} • ${e(lv.status)}</p></div></div><span class="text-[11px] astra-muted shrink-0 text-right">${e(lv.fromDate)}</span></div>`;
+                return `<div class="flex items-center justify-between gap-2 pb-2 border-b border-black/10 dark:border-white/10 last:border-0 last:pb-0"><div class="flex items-center gap-2 min-w-0"><span class="astra-avatar astra-avatar-leave">${e(safeInitials(n))}</span><div class="min-w-0"><p class="font-semibold truncate">${e(n)}</p><p class="text-[11px] astra-muted truncate">${e(lv.leaveType)} • ${e(lv.status)}</p></div></div><span class="text-[11px] font-mono astra-muted shrink-0 text-right">${e(fmtDate(lv.fromDate))}</span></div>`;
               }).join('') : `<p class="text-xs astra-muted py-2">Everyone is scheduled in — no leave requests logged yet.</p>`}</div>
             </div>
           </div>
         </div>
       </div>`;
-  }
-
-  function renderRollbackView(state) {
-    if (!global.AstraRouter.isHr(state)) return `<p class="text-sm astra-muted">HR access required for 50-step rollback and audit log.</p>`;
-    const e = global.AstraState.escapeHtml;
-    const meta = global.AstraState.getSnapshotsMeta();
-    const audit = state.auditLog || [];
-    return `
-      <div class="space-y-6">
-        <div class="astra-card p-4 flex flex-wrap items-center justify-between gap-3">
-          <div><h3 class="text-sm font-bold">50-Step Snapshot Rollback & Audit Log</h3><p class="text-xs astra-muted">Snapshots stored: ${meta.snapshots.length} / ${meta.max} • Shortcuts: Ctrl+Z (Undo), Ctrl+Y (Redo)</p></div>
-          <div class="flex gap-2">
-            <button id="astra-undo-btn" type="button" ${meta.canUndo ? '' : 'disabled'} class="astra-btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold disabled:opacity-40 cursor-pointer">Undo (Ctrl+Z)</button>
-            <button id="astra-redo-btn" type="button" ${meta.canRedo ? '' : 'disabled'} class="astra-btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold disabled:opacity-40 cursor-pointer">Redo (Ctrl+Y)</button>
-          </div>
-        </div>
-        <div class="space-y-2 max-h-64 overflow-y-auto">${meta.snapshots.slice().reverse().map((s) => `<div class="astra-card p-3 flex items-center justify-between gap-3 text-xs"><div><p class="font-semibold">${e(s.label)} ${s.isCurrent ? '<span class="astra-accent-text">(Current)</span>' : ''}</p><p class="astra-muted">${e(s.timestamp)}</p></div><button type="button" data-restore-snap="${e(s.id)}" class="px-3 py-1 rounded-lg border border-black/15 dark:border-white/15 hover:bg-black/5 cursor-pointer">Restore</button></div>`).join('')}</div>
-        <div class="astra-card p-4 space-y-2">
-          <h3 class="text-sm font-bold">Immutable Audit Log (${audit.length})</h3>
-          <div class="max-h-64 overflow-y-auto space-y-1.5 text-xs">${audit.length ? audit.slice(0, 60).map((a) => `<div class="border-b border-black/10 dark:border-white/10 pb-1.5"><span class="font-mono astra-muted">${e(a.timestamp)}</span> • <span class="font-semibold">${e(a.actor)}</span> • <span class="astra-accent-text">${e(a.action)}</span> — ${e(a.detail)}</div>`).join('') : `<p class="astra-muted">No audit entries yet.</p>`}</div>
-        </div>
-      </div>`;
-  }
-
-  function bindRollbackEvents() {
-    [
-      ['astra-undo-btn', () => global.AstraState.undoSnapshot(), 'Undid to'],
-      ['astra-redo-btn', () => global.AstraState.redoSnapshot(), 'Redid to']
-    ].forEach(([id, fn, verb]) => {
-      const btn = document.getElementById(id);
-      if (btn) btn.addEventListener('click', () => { const res = fn(); if (res.ok) { showToast(`${verb}: ${res.snapshot.label}`, 'info'); renderCurrentRoute(); } });
-    });
-    document.querySelectorAll('[data-restore-snap]').forEach((btn) => btn.addEventListener('click', () => {
-      const res = global.AstraState.restoreSnapshotById(btn.getAttribute('data-restore-snap'));
-      if (res.ok) { showToast(`Restored snapshot: ${res.snapshot.label}`, 'success'); renderCurrentRoute(); }
-    }));
   }
 
   function renderSubTabs(activeHash) {
@@ -1029,7 +967,8 @@
 
     const rawHash = global.location.hash && global.location.hash !== '#/login' ? global.location.hash : '#/home';
     let activeHash = '#/home';
-    if (['#/news', '#/iq-games'].includes(rawHash)) activeHash = secretUnlocked ? rawHash : '#/home';
+    if (rawHash === '#/rollback') activeHash = '#/home';
+    else if (['#/news', '#/iq-games'].includes(rawHash)) activeHash = secretUnlocked ? rawHash : '#/home';
     else if (['#/disciplinary', '#/helpdesk', '#/team'].includes(rawHash)) activeHash = rawHash;
     else {
       const check = global.AstraRouter.canAccessRoute(rawHash, state);
@@ -1066,7 +1005,6 @@
       '#/credentials': () => global.AstraHrCore.renderCredentialsView(),
       '#/disciplinary': () => renderStandingAndCounselingView(state),
       '#/helpdesk': () => renderHelpdeskView(state),
-      '#/rollback': () => renderRollbackView(state),
       '#/settings': () => global.AstraAiNews.renderSettingsAndWindowsView()
     };
 
@@ -1079,10 +1017,8 @@
     global.AstraHrCore.bindHrCoreEvents(renderCurrentRoute, showToast);
     global.AstraAiNews.bindAiNewsAndWindowsEvents(renderCurrentRoute, showToast);
     bindCounselingAndHelpdeskEvents();
-    bindRollbackEvents();
     applyMumbaiHeaderLocation();
 
-    if (activeHash === '#/home' && homeSectionTab === 'dashboard') startLiveClockLoop();
     if (activeHash === '#/news') hydrateSecretNewsPage(state, false);
     refreshIcons();
   }
@@ -1252,7 +1188,7 @@
           return;
         }
         if (action === 'sign-out') {
-          global.AstraHrCore.signOutUser({ clockOutFirst: false });
+          global.AstraHrCore.signOutUser();
           jarvisDrawerOpen = false; guideOpen = false; homeSectionTab = 'dashboard';
           setSidebarCollapsed(true);
           showToast('Signed out of VITS Astra HRMS.', 'info');
@@ -1282,20 +1218,6 @@
           if (input) input.value = '';
           await submitJarvisPrompt(rawQ);
           return focusJarvisInputSoon();
-        }
-        if (action === 'home-clock-in') {
-          const user = global.AstraRouter.getCurrentUser();
-          if (!user) return;
-          const res = global.AstraHrCore.clockInEmployee(user.userId, 'home-swipe');
-          showToast(res.ok ? `Marked Present at ${res.record.clockInFormatted} (${res.record.status}).` : (res.error || 'Done'), res.ok ? 'success' : 'info');
-          return renderCurrentRoute();
-        }
-        if (action === 'home-clock-out') {
-          const user = global.AstraRouter.getCurrentUser();
-          if (!user) return;
-          const res = global.AstraHrCore.clockOutEmployee(user.userId);
-          if (res.ok) showToast(`Clocked out at ${res.record.clockOutFormatted}.`, 'success');
-          return renderCurrentRoute();
         }
         if (action === 'dir-subtab') {
           global.AstraHrCore.setDirectorySubTab(actionEl.getAttribute('data-tab') || 'main');
@@ -1350,3 +1272,50 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initShell);
   else initShell();
 })(window);
+(function initSnowAndAurora() {
+  function mountChristmasOverlay() {
+    if (!document.body || document.getElementById('astra-xmas-snow')) return;
+
+    const aurora = document.createElement('div');
+    aurora.id = 'astra-xmas-aurora';
+    aurora.innerHTML =
+      '<div class="astra-aurora-curtain"></div><div class="astra-aurora-curtain curtain-secondary"></div>';
+    document.body.prepend(aurora);
+
+    const snowWrap = document.createElement('div');
+    snowWrap.id = 'astra-xmas-snow';
+    const flakeGlyphs = ['❄', '❅', '✼', '•'];
+
+    for (let i = 0; i < 36; i += 1) {
+      const flake = document.createElement('span');
+      const glyph = flakeGlyphs[i % flakeGlyphs.length];
+      flake.className = 'astra-snowflake-shape';
+      flake.textContent = glyph;
+      flake.style.fontSize = glyph === '•'
+        ? `${(Math.random() * 4 + 5).toFixed(1)}px`
+        : `${(Math.random() * 8 + 10).toFixed(1)}px`;
+      flake.style.left = `${(Math.random() * 100).toFixed(2)}vw`;
+      flake.style.animationDuration = `${(Math.random() * 6 + 6.5).toFixed(2)}s`;
+      flake.style.animationDelay = `${(-Math.random() * 10).toFixed(2)}s`;
+      snowWrap.appendChild(flake);
+    }
+
+    for (let j = 0; j < 14; j += 1) {
+      const gift = document.createElement('span');
+      gift.className = 'astra-present-emoji';
+      gift.textContent = '🎁';
+      gift.style.left = `${(Math.random() * 100).toFixed(2)}vw`;
+      gift.style.animationDuration = `${(Math.random() * 5 + 7.5).toFixed(2)}s`;
+      gift.style.animationDelay = `${(-Math.random() * 10).toFixed(2)}s`;
+      snowWrap.appendChild(gift);
+    }
+
+    document.body.appendChild(snowWrap);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountChristmasOverlay);
+  } else {
+    mountChristmasOverlay();
+  }
+})();
