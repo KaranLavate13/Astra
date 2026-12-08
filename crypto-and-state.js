@@ -12,6 +12,7 @@
         initialized: false,
         lanHostHint: '',
         theme: 'light',
+        lastMonthlyExportCycle: null,
         createdAt: null,
         updatedAt: null
       },
@@ -20,7 +21,7 @@
         graceMinutes: 15,
         defaultShiftStart: '09:00',
         defaultShiftEnd: '18:30',
-        workweek: 'Mon - Sat',
+        workweek: 'Mon - Fri',
         autoAttendanceEnabled: true,
         annualLeaveQuota: 21,
         lanSubnetNote: 'http://192.168.1.143:8080/'
@@ -28,6 +29,7 @@
       accounts: [],
       employees: [],
       attendance: [],
+      attendanceRequests: [],
       regularizations: [],
       disciplinary: [],
       leaves: [],
@@ -280,7 +282,8 @@
         org: Object.assign({}, fallback.org, parsed.org || {}),
         susanOutlook: Object.assign({}, fallback.susanOutlook, parsed.susanOutlook || {}),
         syncConfig: Object.assign({}, fallback.syncConfig, parsed.syncConfig || {}),
-        session: Object.assign({}, fallback.session, parsed.session || {})
+        session: Object.assign({}, fallback.session, parsed.session || {}),
+        attendanceRequests: Array.isArray(parsed.attendanceRequests) ? parsed.attendanceRequests : []
       });
       if (snapshotStack.items.length === 0) {
         recordSnapshot(merged, 'Loaded persisted state');
@@ -347,12 +350,14 @@
 
   function replaceState(nextState, label = 'State restored') {
     const base = createEmptyState();
-    currentState = Object.assign({}, base, cloneData(nextState || {}), {
-      meta: Object.assign({}, base.meta, (nextState && nextState.meta) || {}),
-      org: Object.assign({}, base.org, (nextState && nextState.org) || {}),
-      susanOutlook: Object.assign({}, base.susanOutlook, (nextState && nextState.susanOutlook) || {}),
-      syncConfig: Object.assign({}, base.syncConfig, (nextState && nextState.syncConfig) || {}),
-      session: Object.assign({}, base.session, (nextState && nextState.session) || {})
+    const cloned = cloneData(nextState || {});
+    currentState = Object.assign({}, base, cloned, {
+      meta: Object.assign({}, base.meta, cloned.meta || {}),
+      org: Object.assign({}, base.org, cloned.org || {}),
+      susanOutlook: Object.assign({}, base.susanOutlook, cloned.susanOutlook || {}),
+      syncConfig: Object.assign({}, base.syncConfig, cloned.syncConfig || {}),
+      session: Object.assign({}, base.session, cloned.session || {}),
+      attendanceRequests: Array.isArray(cloned.attendanceRequests) ? cloned.attendanceRequests : []
     });
     persistState({ snapshotLabel: label, skipSnapshot: false });
     return currentState;
