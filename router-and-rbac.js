@@ -15,7 +15,6 @@
     { hash: '#/expenses', label: 'Expense Claims', icon: 'receipt', access: 'auth' },
     { hash: '#/helpdesk', label: 'HR Helpdesk', icon: 'life-buoy', access: 'auth' },
     { hash: '#/documents', label: 'Policy Vault', icon: 'folder-lock', access: 'auth' },
-    { hash: '#/rollback', label: '50-Step Rollback & Audit', icon: 'history', access: 'hr' },
     { hash: '#/settings', label: 'HRMS & LAN Settings', icon: 'sliders-horizontal', access: 'auth' }
   ];
 
@@ -119,6 +118,7 @@
   function normalizeHash(rawHash) {
     const clean = String(rawHash || '').trim();
     if (!clean || clean === '#' || clean === '#/') return '#/home';
+    if (clean === '#/rollback') return '#/home';
     return clean.startsWith('#/') ? clean : '#/' + clean.replace(/^#+/, '');
   }
 
