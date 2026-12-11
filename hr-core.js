@@ -75,17 +75,20 @@
 
   const HOLIDAYS_CALENDAR = [
     { date: '2026-12-25', label: '25-12-2026', day: 'Friday', name: 'Christmas Day', optional: false },
-    { date: '2027-01-01', label: '01-01-2027', day: 'Friday', name: 'New Year Day', optional: true },
+    { date: '2027-01-01', label: '01-01-2027', day: 'Friday', name: 'New Year', optional: false },
     { date: '2027-01-26', label: '26-01-2027', day: 'Tuesday', name: 'Republic Day', optional: false },
-    { date: '2027-03-22', label: '22-03-2027', day: 'Monday', name: 'Holi (Dhulivandan)', optional: false },
-    { date: '2027-04-07', label: '07-04-2027', day: 'Wednesday', name: 'Gudhi Padwa', optional: true },
-    { date: '2027-05-01', label: '01-05-2027', day: 'Saturday', name: 'Maharashtra Day', optional: false },
-    { date: '2027-08-15', label: '15-08-2027', day: 'Sunday', name: 'Independence Day', optional: false },
-    { date: '2027-10-02', label: '02-10-2027', day: 'Saturday', name: 'Gandhi Jayanti', optional: false }
+    { date: '2027-03-10', label: '10-03-2027', day: 'Wednesday', name: 'Ramadan Id', optional: false },
+    { date: '2027-03-22', label: '22-03-2027', day: 'Monday', name: 'Holi', optional: false },
+    { date: '2027-03-26', label: '26-03-2027', day: 'Friday', name: 'Good Friday', optional: false },
+    { date: '2027-04-07', label: '07-04-2027', day: 'Wednesday', name: 'Gudi Padwa', optional: false },
+    { date: '2027-05-17', label: '17-05-2027', day: 'Monday', name: 'Bakrid', optional: false },
+    { date: '2027-08-25', label: '25-08-2027', day: 'Wednesday', name: 'Janmashtami', optional: false },
+    { date: '2027-09-14', label: '14-09-2027', day: 'Tuesday', name: 'Anant Chaturdashi', optional: false },
+    { date: '2027-10-29', label: '29-10-2027', day: 'Friday', name: 'Diwali', optional: false }
   ];
 
   const MONTH_SHORT_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const LEAVE_TYPES = ['Planned Leaves', 'Sick Leaves', 'Compensatory Off', 'Work From Home'];
+  const LEAVE_TYPES = ['Planned Leaves', 'Sick Leaves', 'Compensatory Off', 'Work From Home', 'Birthday / Anniversary Leave'];
   const RESIGNATION_TYPES = ['On Spot', 'Early Release from Notice Period', 'Serving the Whole Notice Period'];
   const EMPLOYEE_PHASES = ['Selected', 'Onboarding', 'Probation', 'Employee'];
   const WORKING_DAYS_PER_MONTH = 22;
